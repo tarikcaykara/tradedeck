@@ -1,0 +1,507 @@
+{
+  "artboards": [
+    {
+      "file": "Main.dc.html",
+      "x": 0,
+      "y": 300,
+      "w": 1440,
+      "h": 1720,
+      "title": "A · Ledger · 1440",
+      "expand": "fill"
+    },
+    {
+      "file": "A-Ledger-768.dc.html",
+      "x": 1520,
+      "y": 300,
+      "w": 768,
+      "h": 2520,
+      "title": "A · Ledger · 768"
+    },
+    {
+      "file": "A-Ledger-390.dc.html",
+      "x": 2368,
+      "y": 300,
+      "w": 390,
+      "h": 3200,
+      "title": "A · Ledger · 390"
+    },
+    {
+      "file": "A-Ledger-Confirm.dc.html",
+      "x": 2838,
+      "y": 300,
+      "w": 1000,
+      "h": 760,
+      "title": "A · Ledger · Confirmation"
+    },
+    {
+      "file": "B-SplitDesk-1440.dc.html",
+      "x": 0,
+      "y": 3880,
+      "w": 1440,
+      "h": 2060,
+      "title": "B · Split Desk · 1440",
+      "expand": "fill"
+    },
+    {
+      "file": "B-SplitDesk-768.dc.html",
+      "x": 1520,
+      "y": 3880,
+      "w": 768,
+      "h": 3000,
+      "title": "B · Split Desk · 768"
+    },
+    {
+      "file": "B-SplitDesk-390.dc.html",
+      "x": 2368,
+      "y": 3880,
+      "w": 390,
+      "h": 4300,
+      "title": "B · Split Desk · 390"
+    },
+    {
+      "file": "B-SplitDesk-Confirm.dc.html",
+      "x": 2838,
+      "y": 3880,
+      "w": 1000,
+      "h": 760,
+      "title": "B · Split Desk · Confirmation"
+    },
+    {
+      "file": "C-PositionStack-1440.dc.html",
+      "x": 0,
+      "y": 8560,
+      "w": 1440,
+      "h": 1900,
+      "title": "C · Position Stack · 1440",
+      "expand": "fill"
+    },
+    {
+      "file": "C-PositionStack-768.dc.html",
+      "x": 1520,
+      "y": 8560,
+      "w": 768,
+      "h": 2900,
+      "title": "C · Position Stack · 768"
+    },
+    {
+      "file": "C-PositionStack-390.dc.html",
+      "x": 2368,
+      "y": 8560,
+      "w": 390,
+      "h": 4400,
+      "title": "C · Position Stack · 390"
+    },
+    {
+      "file": "C-PositionStack-Confirm.dc.html",
+      "x": 2838,
+      "y": 8560,
+      "w": 1000,
+      "h": 760,
+      "title": "C · Position Stack · Confirmation"
+    },
+    {
+      "file": "PS-1440-Overview.dc.html",
+      "x": 0,
+      "y": 300,
+      "w": 1440,
+      "h": 2380,
+      "title": "1440 · Overview",
+      "expand": "fill",
+      "page": "final"
+    },
+    {
+      "file": "PS-1440-NoAccounts.dc.html",
+      "x": 1520,
+      "y": 300,
+      "w": 1440,
+      "h": 900,
+      "title": "1440 · No accounts yet",
+      "page": "final"
+    },
+    {
+      "file": "PS-1440-States.dc.html",
+      "x": 3040,
+      "y": 300,
+      "w": 1440,
+      "h": 2300,
+      "title": "1440 · States",
+      "page": "final"
+    },
+    {
+      "file": "PS-1440-SpotBuy-Review.dc.html",
+      "x": 4560,
+      "y": 300,
+      "w": 1440,
+      "h": 900,
+      "title": "1440 · Spot limit buy · confirm",
+      "page": "final"
+    },
+    {
+      "file": "PS-1440-Close50-Review.dc.html",
+      "x": 6080,
+      "y": 300,
+      "w": 1440,
+      "h": 900,
+      "title": "1440 · Close 50% · confirm",
+      "page": "final"
+    },
+    {
+      "file": "PS-1440-Live-Disabled.dc.html",
+      "x": 7600,
+      "y": 300,
+      "w": 1440,
+      "h": 1100,
+      "title": "1440 · Live account · actions disabled",
+      "page": "final"
+    },
+    {
+      "file": "PS-1440-Rejected.dc.html",
+      "x": 9120,
+      "y": 300,
+      "w": 1440,
+      "h": 900,
+      "title": "1440 · Exchange rejected",
+      "page": "final"
+    },
+    {
+      "file": "PS-768-Overview.dc.html",
+      "x": 0,
+      "y": 2980,
+      "w": 768,
+      "h": 2900,
+      "title": "768 · Overview",
+      "page": "final"
+    },
+    {
+      "file": "PS-768-NoAccounts.dc.html",
+      "x": 848,
+      "y": 2980,
+      "w": 768,
+      "h": 1024,
+      "title": "768 · No accounts yet",
+      "page": "final"
+    },
+    {
+      "file": "PS-768-States.dc.html",
+      "x": 1696,
+      "y": 2980,
+      "w": 768,
+      "h": 3800,
+      "title": "768 · States",
+      "page": "final"
+    },
+    {
+      "file": "PS-768-SpotBuy-Ticket.dc.html",
+      "x": 2544,
+      "y": 2980,
+      "w": 768,
+      "h": 1024,
+      "title": "768 · Spot limit buy · ticket",
+      "page": "final"
+    },
+    {
+      "file": "PS-768-SpotBuy-Review.dc.html",
+      "x": 3392,
+      "y": 2980,
+      "w": 768,
+      "h": 1024,
+      "title": "768 · Spot limit buy · confirm",
+      "page": "final"
+    },
+    {
+      "file": "PS-768-Close50-Review.dc.html",
+      "x": 4240,
+      "y": 2980,
+      "w": 768,
+      "h": 1024,
+      "title": "768 · Close 50% · confirm",
+      "page": "final"
+    },
+    {
+      "file": "PS-768-Live-Disabled.dc.html",
+      "x": 5088,
+      "y": 2980,
+      "w": 768,
+      "h": 1024,
+      "title": "768 · Live account · actions disabled",
+      "page": "final"
+    },
+    {
+      "file": "PS-768-Rejected.dc.html",
+      "x": 5936,
+      "y": 2980,
+      "w": 768,
+      "h": 1024,
+      "title": "768 · Exchange rejected",
+      "page": "final"
+    },
+    {
+      "file": "PS-390-Positions.dc.html",
+      "x": 0,
+      "y": 7260,
+      "w": 390,
+      "h": 2900,
+      "title": "390 · Positions (home)",
+      "page": "final"
+    },
+    {
+      "file": "PS-390-Accounts.dc.html",
+      "x": 470,
+      "y": 7260,
+      "w": 390,
+      "h": 1500,
+      "title": "390 · Accounts",
+      "page": "final"
+    },
+    {
+      "file": "PS-390-Orders.dc.html",
+      "x": 940,
+      "y": 7260,
+      "w": 390,
+      "h": 1100,
+      "title": "390 · Orders",
+      "page": "final"
+    },
+    {
+      "file": "PS-390-Holdings.dc.html",
+      "x": 1410,
+      "y": 7260,
+      "w": 390,
+      "h": 1100,
+      "title": "390 · Holdings",
+      "page": "final"
+    },
+    {
+      "file": "PS-390-NoAccounts.dc.html",
+      "x": 1880,
+      "y": 7260,
+      "w": 390,
+      "h": 844,
+      "title": "390 · No accounts yet",
+      "page": "final"
+    },
+    {
+      "file": "PS-390-States.dc.html",
+      "x": 2350,
+      "y": 7260,
+      "w": 390,
+      "h": 5200,
+      "title": "390 · States",
+      "page": "final"
+    },
+    {
+      "file": "PS-390-SpotBuy-Ticket.dc.html",
+      "x": 2820,
+      "y": 7260,
+      "w": 390,
+      "h": 1300,
+      "title": "390 · Spot limit buy · ticket",
+      "page": "final"
+    },
+    {
+      "file": "PS-390-SpotBuy-Review.dc.html",
+      "x": 3290,
+      "y": 7260,
+      "w": 390,
+      "h": 844,
+      "title": "390 · Spot limit buy · confirm",
+      "page": "final"
+    },
+    {
+      "file": "PS-390-Close50-Review.dc.html",
+      "x": 3760,
+      "y": 7260,
+      "w": 390,
+      "h": 844,
+      "title": "390 · Close 50% · confirm",
+      "page": "final"
+    },
+    {
+      "file": "PS-390-Live-Disabled.dc.html",
+      "x": 4230,
+      "y": 7260,
+      "w": 390,
+      "h": 1400,
+      "title": "390 · Live account · actions disabled",
+      "page": "final"
+    },
+    {
+      "file": "PS-390-Rejected.dc.html",
+      "x": 4700,
+      "y": 7260,
+      "w": 390,
+      "h": 844,
+      "title": "390 · Exchange rejected",
+      "page": "final"
+    },
+    {
+      "file": "SYS-Colour.dc.html",
+      "x": 0,
+      "y": 300,
+      "w": 1440,
+      "h": 2000,
+      "title": "Colour tokens",
+      "page": "system"
+    },
+    {
+      "file": "SYS-Type.dc.html",
+      "x": 1520,
+      "y": 300,
+      "w": 1440,
+      "h": 1900,
+      "title": "Type and fonts",
+      "page": "system"
+    },
+    {
+      "file": "SYS-Space.dc.html",
+      "x": 3040,
+      "y": 300,
+      "w": 1440,
+      "h": 2300,
+      "title": "Spacing, radii, shadows, motion, sizes",
+      "page": "system"
+    },
+    {
+      "file": "SYS-Components.dc.html",
+      "x": 4560,
+      "y": 300,
+      "w": 1440,
+      "h": 4200,
+      "title": "Components",
+      "page": "system"
+    },
+    {
+      "file": "SYS-Layout.dc.html",
+      "x": 6080,
+      "y": 300,
+      "w": 1440,
+      "h": 1000,
+      "title": "Fluid layout 360 → 1440",
+      "page": "system"
+    },
+    {
+      "file": "SYS-Fluid-360.dc.html",
+      "x": 0,
+      "y": 4880,
+      "w": 360,
+      "h": 2900,
+      "title": "360 · Positions view",
+      "page": "system"
+    },
+    {
+      "file": "SYS-Fluid-600.dc.html",
+      "x": 440,
+      "y": 4880,
+      "w": 600,
+      "h": 2900,
+      "title": "600 · Positions view",
+      "page": "system"
+    },
+    {
+      "file": "SYS-Fluid-1024.dc.html",
+      "x": 1120,
+      "y": 4880,
+      "w": 1024,
+      "h": 2700,
+      "title": "1024 · Overview, ticket closed",
+      "page": "system"
+    }
+  ],
+  "annotations": [
+    {
+      "id": "title-A",
+      "x": 0,
+      "y": 40,
+      "w": 240,
+      "maxW": 3838,
+      "text": "A · Ledger — one account-grouped table per data type; the order ticket is docked on the right",
+      "kind": "title1"
+    },
+    {
+      "id": "title-B",
+      "x": 0,
+      "y": 3620,
+      "w": 240,
+      "maxW": 3838,
+      "text": "B · Split Desk — Live and Demo never share a surface: each environment gets its own column",
+      "kind": "title1"
+    },
+    {
+      "id": "title-C",
+      "x": 0,
+      "y": 8300,
+      "w": 240,
+      "maxW": 3838,
+      "text": "C · Position Stack — each position is a card that carries its own TP/SL and close controls",
+      "kind": "title1"
+    },
+    {
+      "id": "final-title-d",
+      "x": 0,
+      "y": 40,
+      "w": 240,
+      "maxW": 8000,
+      "text": "1440 · desktop — overview, states, order flows",
+      "kind": "title1",
+      "page": "final"
+    },
+    {
+      "id": "final-title-t",
+      "x": 0,
+      "y": 2720,
+      "w": 240,
+      "maxW": 6704,
+      "text": "768 · tablet — same screens, ticket in a drawer",
+      "kind": "title1",
+      "page": "final"
+    },
+    {
+      "id": "final-title-m",
+      "x": 0,
+      "y": 7000,
+      "w": 240,
+      "maxW": 5090,
+      "text": "390 · phone — tabs for accounts, positions, orders, holdings, trade",
+      "kind": "title1",
+      "page": "final"
+    },
+    {
+      "id": "sys-title-1",
+      "x": 0,
+      "y": 40,
+      "w": 240,
+      "maxW": 7520,
+      "text": "tradedeck system — tokens and components (Position Stack)",
+      "kind": "title1",
+      "page": "system"
+    },
+    {
+      "id": "sys-title-2",
+      "x": 0,
+      "y": 4620,
+      "w": 240,
+      "maxW": 2144,
+      "text": "Same markup at 360, 600 and 1024 — fluid, no horizontal page scroll",
+      "kind": "title1",
+      "page": "system"
+    }
+  ],
+  "launch": {
+    "view": "canvas",
+    "page": "system"
+  },
+  "pages": [
+    {
+      "id": "directions",
+      "name": "Directions"
+    },
+    {
+      "id": "final",
+      "name": "Position Stack · final"
+    },
+    {
+      "id": "system",
+      "name": "System"
+    }
+  ]
+}

@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>tradedeck — Ledger, phone</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+
+.root{font-family:'IBM Plex Sans',system-ui,sans-serif;color:#E6EBF2;background:#0D1117;font-size:13px;line-height:1.35;width:100%;min-height:100%;box-sizing:border-box}
+.num,.mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+.na{color:#94A0B2;font-family:'IBM Plex Mono',monospace}
+.tag{display:inline-flex;align-items:center;font:600 10.5px/1 'IBM Plex Mono',monospace;letter-spacing:.06em;padding:4px 6px;border-radius:3px;white-space:nowrap}
+.tag-live{background:#F2B33D;color:#1A1200}
+.tag-demo{border:1px dashed #7FD3E6;color:#7FD3E6;padding:3px 5px}
+.tag-sub{font-weight:500;letter-spacing:.02em}
+.st{display:inline-flex;gap:5px;align-items:center;font:500 12px/1 'IBM Plex Mono',monospace;white-space:nowrap}
+.st-live{color:#3DD68C}.st-connecting{color:#6CB4FF}.st-resyncing{color:#F2B33D}.st-down{color:#FF7B7B}
+.stale{display:inline-block;font:600 9.5px/1 'IBM Plex Mono',monospace;letter-spacing:.08em;color:#F2B33D;border:1px solid #8A6A22;padding:2px 4px;border-radius:2px;margin-left:6px;vertical-align:1px}
+.side{font:600 11.5px/1 'IBM Plex Mono',monospace;white-space:nowrap}
+.side-long,.pos{color:#3DD68C}.side-short,.neg{color:#FF7B7B}
+.muted{color:#94A0B2}
+.panel{background:#141A22;border:1px solid #26303C;border-radius:6px}
+.sec-h{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid #26303C}
+.sec-h h2{margin:0;font-size:13px;font-weight:600;letter-spacing:.01em}
+.count{font:500 11px 'IBM Plex Mono',monospace;color:#94A0B2}
+.scroll{overflow-x:auto}
+table.t{width:100%;border-collapse:collapse;table-layout:fixed}
+.t th{font-weight:500;font-size:11px;color:#94A0B2;text-align:left;padding:7px 8px;border-bottom:1px solid #26303C;white-space:nowrap;background:#141A22}
+.t td{padding:0 8px;height:32px;border-bottom:1px solid #1C232D;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t .r{text-align:right}
+.t tr.grp td{background:#10151C;height:34px;border-bottom:1px solid #26303C}
+.t tr.stale-row td{background:#15130D}
+.t tr.sel td{background:#172231}
+.t tr.act td{background:#172231;height:42px;border-bottom:1px solid #2D3A4B}
+.t tr.empty td{color:#94A0B2;font-style:italic}
+.grp-in{display:flex;align-items:center;gap:10px}
+.grp-l{font-weight:600}
+.sticky1{position:sticky;left:0;z-index:1}
+.btn{font:500 12px/1 'IBM Plex Sans',sans-serif;color:#E6EBF2;background:#1F2732;border:1px solid #33404F;border-radius:4px;height:26px;padding:0 9px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#273140}
+.btn:disabled{color:#7C8796;background:#161C24;border-color:#26303C;cursor:not-allowed}
+.btn-pri{background:#6CB4FF;color:#06121F;border-color:#6CB4FF;font-weight:600}
+.btn-ghost{background:transparent;border-color:transparent;color:#94A0B2}
+.btn-dng{color:#FF9B9B;border-color:#5A2C30;background:#1E1416}
+.in{height:32px;width:100%;box-sizing:border-box;background:#0D1117;border:1px solid #33404F;color:#E6EBF2;border-radius:4px;padding:0 10px;font:13px 'IBM Plex Mono',monospace}
+.in::placeholder{color:#7C8796}
+.lbl{display:block;font-size:11px;color:#94A0B2;margin-bottom:4px}
+.seg{display:flex;border:1px solid #33404F;border-radius:4px;overflow:hidden}
+.seg button{flex:1;height:30px;background:#0D1117;color:#94A0B2;border:0;border-right:1px solid #33404F;font:500 12px 'IBM Plex Sans',sans-serif;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button.on{background:#1F2732;color:#E6EBF2}
+.seg button.buy.on{background:#12352A;color:#3DD68C}
+.seg button.sell.on{background:#3A1A1C;color:#FF7B7B}
+.kv{display:flex;justify-content:space-between;gap:8px;padding:3px 0}
+.acct-radio{display:flex;align-items:flex-start;gap:8px;padding:7px 8px;border:1px solid #26303C;border-radius:4px}
+.acct-radio.on{border-color:#6CB4FF;background:#121C28}
+.acct-radio.off{opacity:1;background:#11161D}
+.why{font-size:11px;color:#C9A25A;margin-top:3px}
+.pct{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.ticker{display:flex;gap:16px;align-items:center;font:12px 'IBM Plex Mono',monospace;color:#94A0B2}
+.ticker b{color:#E6EBF2;font-weight:500}
+
+</style>
+</helmet>
+<div class="root" style="font-size:12.5px">
+<header style="display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-bottom:1px solid #26303C"><div style="display:flex;align-items:center;justify-content:space-between"><span class="mono" style="font-weight:600;font-size:15px">tradedeck</span><span class="muted" style="font-size:11px">localhost</span></div><div class="ticker"><span>BTCUSDT <b class="num">77366.00000000</b></span><span>USDCUSDT <b class="num">1.00141000</b></span><span style="font-size:11px">spot last</span></div></header>
+<nav aria-label="Accounts" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:10px 12px;position:sticky;top:0;background:#0D1117;z-index:2;border-bottom:1px solid #26303C"><div class="panel" style="display:flex;flex-direction:column;gap:6px;padding:8px 10px;min-width:0">
+<div style="display:flex;align-items:center;gap:6px;min-width:0"><span class="tag tag-live">LIVE</span><span style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px">binance-live</span></div>
+<div style="display:flex;justify-content:space-between;align-items:center"><span class="st st-connecting"><span aria-hidden="true">○</span>connecting</span></div>
+</div><div class="panel" style="display:flex;flex-direction:column;gap:6px;padding:8px 10px;min-width:0">
+<div style="display:flex;align-items:center;gap:6px;min-width:0"><span class="tag tag-demo">DEMO</span><span style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px">binance-demo</span></div>
+<div style="display:flex;justify-content:space-between;align-items:center"><span class="st st-live"><span aria-hidden="true">●</span>live</span></div>
+</div><div class="panel" style="display:flex;flex-direction:column;gap:6px;padding:8px 10px;min-width:0">
+<div style="display:flex;align-items:center;gap:6px;min-width:0"><span class="tag tag-demo">DEMO</span><span style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px">binance-demo (oneway mode)</span></div>
+<div style="display:flex;justify-content:space-between;align-items:center"><span class="st st-live"><span aria-hidden="true">●</span>live</span></div>
+</div><div class="panel" style="display:flex;flex-direction:column;gap:6px;padding:8px 10px;min-width:0">
+<div style="display:flex;align-items:center;gap:6px;min-width:0"><span class="tag tag-demo">DEMO</span><span style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px">binance-demo (hedge mode)</span></div>
+<div style="display:flex;justify-content:space-between;align-items:center"><span class="st st-resyncing"><span aria-hidden="true">◐</span>resyncing</span></div>
+</div></nav>
+<main style="display:flex;flex-direction:column;gap:12px;padding:12px 0 12px">
+<section class="panel" style="border-radius:0;border-left:0;border-right:0"><div class="sec-h"><h2>Positions</h2><span class="count">4</span></div><div style="padding:10px 12px;border-bottom:1px solid #1C232D;background:#15130D;display:flex;gap:6px;align-items:center"><span class="tag tag-live">LIVE</span><span style="font-size:12px">binance-live</span><span class="stale">STALE</span><span style="flex:1"></span><span class="na">—</span></div><div style="padding:10px 12px;border-bottom:1px solid #1C232D;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;gap:6px"><span class="tag tag-demo">DEMO</span><span class="mono" style="font-weight:600">BTCUSDT</span><span class="side side-long">▲ LONG</span><span class="num muted" style="font-size:11px">7× Cross</span><span style="flex:1"></span><span class="num neg" title="loss">-0.00456000</span></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;font-size:12px"><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Size</span><span style="overflow:hidden;text-overflow:ellipsis"><span class="num ">0.0024</span></span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Entry</span><span style="overflow:hidden;text-overflow:ellipsis"><span class="num ">80345.2</span></span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Mark</span><span style="overflow:hidden;text-overflow:ellipsis"><span class="num ">80343.30000000</span></span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Liq. price</span><span style="overflow:hidden;text-overflow:ellipsis"><span class="na">—</span></span></div></div>
+<div class="muted" style="font-size:11px">binance-demo (oneway mode)</div>
+</div><div style="padding:10px 12px;border-bottom:1px solid #1C232D;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;gap:6px"><span class="tag tag-demo">DEMO</span><span class="mono" style="font-weight:600">ETHUSDT</span><span class="side side-short">▼ SHORT</span><span class="num muted" style="font-size:11px">3× Isolated</span><span style="flex:1"></span><span class="num neg" title="loss">-0.71740281</span></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;font-size:12px"><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Size</span><span style="overflow:hidden;text-overflow:ellipsis"><span class="num ">0.085</span></span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Entry</span><span style="overflow:hidden;text-overflow:ellipsis"><span class="num ">2324.44</span></span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Mark</span><span style="overflow:hidden;text-overflow:ellipsis"><span class="num ">2332.88003317</span></span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Liq. price</span><span style="overflow:hidden;text-overflow:ellipsis"><span class="num ">3084.08915411</span></span></div></div>
+<div class="muted" style="font-size:11px">binance-demo (oneway mode)</div>
+</div><div style="padding:10px 12px;border-bottom:1px solid #1C232D;background:#15130D;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;gap:6px"><span class="tag tag-demo">DEMO</span><span class="mono" style="font-weight:600">BTCUSDT</span><span class="side side-long">▲ LONG</span><span class="num muted" style="font-size:11px">7× Cross</span><span class="stale">STALE</span><span style="flex:1"></span><span class="num neg" title="loss">-0.10476622</span></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;font-size:12px"><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Size</span><span style="overflow:hidden;text-overflow:ellipsis"><span class="num ">0.0018</span></span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Entry</span><span style="overflow:hidden;text-overflow:ellipsis"><span class="num ">80349.90000000001</span></span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Mark</span><span style="overflow:hidden;text-overflow:ellipsis"><span class="num ">80291.69653986</span></span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Liq. price</span><span style="overflow:hidden;text-overflow:ellipsis"><span class="num ">249929135.69920683</span></span></div></div>
+<div class="muted" style="font-size:11px">binance-demo (hedge mode)</div>
+</div><div style="padding:10px 12px;border-bottom:1px solid #1C232D;background:#15130D;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;gap:6px"><span class="tag tag-demo">DEMO</span><span class="mono" style="font-weight:600">BTCUSDT</span><span class="side side-short">▼ SHORT</span><span class="num muted" style="font-size:11px">7× Cross</span><span class="stale">STALE</span><span style="flex:1"></span><span class="num pos" title="gain">+0.05652622</span></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;font-size:12px"><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Size</span><span style="overflow:hidden;text-overflow:ellipsis"><span class="num ">0.0018</span></span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Entry</span><span style="overflow:hidden;text-overflow:ellipsis"><span class="num ">80323.1</span></span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Mark</span><span style="overflow:hidden;text-overflow:ellipsis"><span class="num ">80291.69653986</span></span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Liq. price</span><span style="overflow:hidden;text-overflow:ellipsis"><span class="num ">249929135.69920683</span></span></div></div>
+<div class="muted" style="font-size:11px">binance-demo (hedge mode)</div>
+</div></section>
+<section class="panel" style="border-radius:0;border-left:0;border-right:0"><div class="sec-h"><h2>Open orders</h2><span class="count">5</span><span style="flex:1"></span><button class="btn" type="button" style="height:32px">Cancel all…</button></div><div style="padding:10px 12px;border-bottom:1px solid #1C232D;display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;align-items:center;gap:6px"><span class="tag tag-demo">DEMO</span><span class="mono" style="font-weight:600">BTCUSDT</span><span class="muted" style="font-size:11px">Spot</span><span class="side side-long">BUY</span><span style="flex:1"></span><span style="font-size:12px">Limit</span></div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;font-size:12px"><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Qty</span><span style="overflow:hidden;text-overflow:ellipsis"><span class="num">0.00010000</span></span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Price</span><span style="overflow:hidden;text-overflow:ellipsis"><span class="num ">50000.00000000</span></span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Trigger</span><span style="overflow:hidden;text-overflow:ellipsis"><span class="na">—</span></span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Filled</span><span style="overflow:hidden;text-overflow:ellipsis"><span class="num muted">0.00000000</span></span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Reduce-only</span><span style="overflow:hidden;text-overflow:ellipsis">No</span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Status</span><span style="overflow:hidden;text-overflow:ellipsis">New</span></div></div>
+</div><div style="padding:10px 12px;border-bottom:1px solid #1C232D;display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;align-items:center;gap:6px"><span class="tag tag-demo">DEMO</span><span class="mono" style="font-weight:600">BTCUSDT</span><span class="muted" style="font-size:11px">Perp</span><span class="side side-short">SELL</span><span style="flex:1"></span><span style="font-size:12px">Take-profit market</span></div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;font-size:12px"><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Qty</span><span style="overflow:hidden;text-overflow:ellipsis"><span class="num">0.0024</span></span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Price</span><span style="overflow:hidden;text-overflow:ellipsis"><span class="na">—</span></span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Trigger</span><span style="overflow:hidden;text-overflow:ellipsis"><span class="num ">90000</span></span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Filled</span><span style="overflow:hidden;text-overflow:ellipsis"><span class="num muted">0</span></span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Reduce-only</span><span style="overflow:hidden;text-overflow:ellipsis">Yes</span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Status</span><span style="overflow:hidden;text-overflow:ellipsis">New</span></div></div>
+</div><div style="padding:10px 12px;border-bottom:1px solid #1C232D;display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;align-items:center;gap:6px"><span class="tag tag-demo">DEMO</span><span class="mono" style="font-weight:600">BTCUSDT</span><span class="muted" style="font-size:11px">Perp</span><span class="side side-short">SELL</span><span style="flex:1"></span><span style="font-size:12px">Stop market</span></div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;font-size:12px"><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Qty</span><span style="overflow:hidden;text-overflow:ellipsis"><span class="num">0.0024</span></span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Price</span><span style="overflow:hidden;text-overflow:ellipsis"><span class="na">—</span></span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Trigger</span><span style="overflow:hidden;text-overflow:ellipsis"><span class="num ">75000</span></span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Filled</span><span style="overflow:hidden;text-overflow:ellipsis"><span class="num muted">0</span></span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Reduce-only</span><span style="overflow:hidden;text-overflow:ellipsis">Yes</span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Status</span><span style="overflow:hidden;text-overflow:ellipsis">New</span></div></div>
+</div><div style="padding:10px 12px;border-bottom:1px solid #1C232D;background:#15130D;display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;align-items:center;gap:6px"><span class="tag tag-demo">DEMO</span><span class="mono" style="font-weight:600">BTCUSDT</span><span class="muted" style="font-size:11px">Spot</span><span class="side side-long">BUY</span><span class="stale">STALE</span><span style="flex:1"></span><span style="font-size:12px">Limit</span></div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;font-size:12px"><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Qty</span><span style="overflow:hidden;text-overflow:ellipsis"><span class="num">0.00010000</span></span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Price</span><span style="overflow:hidden;text-overflow:ellipsis"><span class="num ">50000.00000000</span></span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Trigger</span><span style="overflow:hidden;text-overflow:ellipsis"><span class="na">—</span></span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Filled</span><span style="overflow:hidden;text-overflow:ellipsis"><span class="num muted">0.00000000</span></span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Reduce-only</span><span style="overflow:hidden;text-overflow:ellipsis">No</span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Status</span><span style="overflow:hidden;text-overflow:ellipsis">New</span></div></div>
+</div><div style="padding:10px 12px;border-bottom:1px solid #1C232D;background:#15130D;display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;align-items:center;gap:6px"><span class="tag tag-demo">DEMO</span><span class="mono" style="font-weight:600">BTCUSDT</span><span class="muted" style="font-size:11px">Perp</span><span class="side side-short">SELL</span><span class="stale">STALE</span><span style="flex:1"></span><span style="font-size:12px">Take-profit market</span></div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;font-size:12px"><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Qty</span><span style="overflow:hidden;text-overflow:ellipsis"><span class="num">0.0018</span></span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Price</span><span style="overflow:hidden;text-overflow:ellipsis"><span class="na">—</span></span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Trigger</span><span style="overflow:hidden;text-overflow:ellipsis"><span class="num ">80400.0</span></span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Filled</span><span style="overflow:hidden;text-overflow:ellipsis"><span class="num muted">0</span></span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Reduce-only</span><span style="overflow:hidden;text-overflow:ellipsis">Yes</span></div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="muted" style="font-size:10.5px">Status</span><span style="overflow:hidden;text-overflow:ellipsis">New</span></div></div>
+</div></section>
+<section class="panel" style="border-radius:0;border-left:0;border-right:0"><div class="sec-h"><h2>Spot holdings</h2><span class="count">avg. cost —</span></div><table class="t"><colgroup><col style="width:52px"><col style="width:86px"><col><col></colgroup><thead><tr><th></th><th>Asset</th><th class="r">Total</th><th class="r">Value USDT</th></tr></thead><tbody><tr class=""><td><span class="tag tag-demo">DEMO</span></td><td><span class="mono">BTC</span></td><td class="r"><span class="num ">0.00024975</span></td><td class="r"><span class="num ">19.3221585</span></td></tr><tr class=""><td><span class="tag tag-demo">DEMO</span></td><td><span class="mono">USDT</span></td><td class="r"><span class="num ">4980.3989395</span></td><td class="r"><span class="num ">4980.3989395</span></td></tr><tr class=""><td><span class="tag tag-demo">DEMO</span></td><td><span class="mono">USDC</span></td><td class="r"><span class="num ">5000</span></td><td class="r"><span class="num ">5007.05</span></td></tr><tr class=""><td><span class="tag tag-demo">DEMO</span></td><td><span class="mono">BTC</span></td><td class="r"><span class="num ">0.00011988</span></td><td class="r"><span class="num ">9.27463608</span></td></tr><tr class=""><td><span class="tag tag-demo">DEMO</span></td><td><span class="mono">USDT</span></td><td class="r"><span class="num ">4990.3673408</span></td><td class="r"><span class="num ">4990.3673408</span></td></tr><tr class=""><td><span class="tag tag-demo">DEMO</span></td><td><span class="mono">USDC</span></td><td class="r"><span class="num ">5000</span></td><td class="r"><span class="num ">5007.05</span></td></tr><tr class="stale-row"><td><span class="tag tag-demo">DEMO</span></td><td><span class="mono">BTC</span><span class="stale">STALE</span></td><td class="r"><span class="num ">0.00011988</span></td><td class="r"><span class="num ">9.27463608</span></td></tr><tr class="stale-row"><td><span class="tag tag-demo">DEMO</span></td><td><span class="mono">USDT</span><span class="stale">STALE</span></td><td class="r"><span class="num ">4990.3673408</span></td><td class="r"><span class="num ">4990.3673408</span></td></tr><tr class="stale-row"><td><span class="tag tag-demo">DEMO</span></td><td><span class="mono">USDC</span><span class="stale">STALE</span></td><td class="r"><span class="num ">5000</span></td><td class="r"><span class="num ">5007.05</span></td></tr></tbody></table></section>
+<div style="padding:0 12px"><section id="ticket" class="panel"><div class="sec-h"><h2>Order ticket</h2><span class="tag tag-demo">DEMO</span><span class="muted" style="font-size:11px">Demo accounts only</span></div><div style="display:flex;flex-direction:column;gap:10px;padding:12px"><div><span class="lbl">Account</span><div style="display:flex;flex-direction:column;gap:4px"><label class="acct-radio  off"><input type="radio" name="acct-a"  disabled="" style="margin:2px 0 0;accent-color:#6CB4FF"><span style="min-width:0;flex:1"><span style="display:flex;gap:6px;align-items:center"><span class="tag tag-live">LIVE</span><span style="font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#7C8796">binance-live</span></span><div class="why" style="display:flex;gap:4px;align-items:center"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Live account is read-only. Orders run on Demo only.</div></span><span class="st st-connecting"><span aria-hidden="true">○</span>connecting</span></label><label class="acct-radio  "><input type="radio" name="acct-a"   style="margin:2px 0 0;accent-color:#6CB4FF"><span style="min-width:0;flex:1"><span style="display:flex;gap:6px;align-items:center"><span class="tag tag-demo">DEMO</span><span style="font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">binance-demo</span></span></span><span class="st st-live"><span aria-hidden="true">●</span>live</span></label><label class="acct-radio on "><input type="radio" name="acct-a" checked=""  style="margin:2px 0 0;accent-color:#6CB4FF"><span style="min-width:0;flex:1"><span style="display:flex;gap:6px;align-items:center"><span class="tag tag-demo">DEMO</span><span style="font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">binance-demo (oneway mode)</span></span></span><span class="st st-live"><span aria-hidden="true">●</span>live</span></label><label class="acct-radio  off"><input type="radio" name="acct-a"  disabled="" style="margin:2px 0 0;accent-color:#6CB4FF"><span style="min-width:0;flex:1"><span style="display:flex;gap:6px;align-items:center"><span class="tag tag-demo">DEMO</span><span style="font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#7C8796">binance-demo (hedge mode)</span></span><div class="why">Paused: account is resyncing.</div></span><span class="st st-resyncing"><span aria-hidden="true">◐</span>resyncing</span></label></div></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+<div><span class="lbl">Market</span><div class="seg"><button type="button">Spot</button><button type="button" class="on">USDⓈ-M</button></div></div>
+<div><label class="lbl" for="a-inst">Instrument</label><select id="a-inst" class="in"><option>BTCUSDT Perp</option><option>ETHUSDT Perp</option></select></div>
+</div>
+<div class="seg"><button type="button" class="buy on" style="height:34px">BUY · LONG</button><button type="button" class="sell" style="height:34px">SELL · SHORT</button></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+<div><span class="lbl">Type</span><div class="seg"><button type="button">Market</button><button type="button" class="on">Limit</button></div></div>
+<div><span class="lbl">Margin · Leverage</span><div style="display:flex;gap:4px"><div class="seg" style="flex:1"><button type="button" class="on">Cross</button><button type="button">Isol.</button></div><button class="btn" type="button" style="height:32px"><span class="num">7×</span></button></div></div>
+</div>
+<div><label class="lbl" for="a-px">Price (USDT) · tick 0.10</label><input id="a-px" class="in" placeholder="—" inputmode="decimal"></div>
+<div><label class="lbl" for="a-qty">Quantity (BTC) · step 0.0001 · min 0.0001</label><input id="a-qty" class="in" placeholder="—" inputmode="decimal"></div>
+<div class="pct"><button class="btn" type="button">25%</button><button class="btn" type="button">50%</button><button class="btn" type="button">75%</button><button class="btn" type="button">100%</button></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+<div><label class="lbl" for="a-tp">Take-profit trigger</label><input id="a-tp" class="in" placeholder="optional"></div>
+<div><label class="lbl" for="a-sl">Stop-loss trigger</label><input id="a-sl" class="in" placeholder="optional"></div>
+</div>
+<label style="display:flex;gap:8px;align-items:center;font-size:12px"><input type="checkbox" style="accent-color:#6CB4FF;margin:0"> Reduce-only</label>
+<div style="border-top:1px solid #26303C;padding-top:8px;font-size:12px">
+<div class="kv"><span class="muted">Est. notional</span><span class="na">—</span></div>
+<div class="kv"><span class="muted">Est. fee</span><span class="na">—</span></div>
+<div class="kv"><span class="muted">Min. notional</span><span class="num">50 USDT</span></div>
+<div class="kv"><span class="muted">Max leverage</span><span class="num">125×</span></div>
+</div>
+<button class="btn btn-pri" type="button" style="height:38px;font-size:13px">Review BUY order</button>
+<div class="muted" style="font-size:11px;text-align:center">Opens a confirmation. Nothing is sent before you confirm.</div></div></section></div>
+</main>
+<nav aria-label="Sections" style="position:sticky;bottom:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#141A22;border-top:1px solid #26303C">
+<a href="#" style="display:flex;align-items:center;justify-content:center;height:52px;color:#E6EBF2;text-decoration:none;font-weight:600">Positions</a>
+<a href="#" style="display:flex;align-items:center;justify-content:center;height:52px;color:#94A0B2;text-decoration:none">Orders</a>
+<a href="#" style="display:flex;align-items:center;justify-content:center;height:52px;color:#94A0B2;text-decoration:none">Balances</a>
+<a href="#ticket" style="display:flex;align-items:center;justify-content:center;height:52px;color:#06121F;background:#6CB4FF;text-decoration:none;font-weight:600">Trade</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 3200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

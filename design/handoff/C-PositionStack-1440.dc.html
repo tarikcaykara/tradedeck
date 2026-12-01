@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>tradedeck — Position Stack, desktop</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+
+.root{font-family:'Space Grotesk',system-ui,sans-serif;color:#F2F2F3;background:#0B0B0C;font-size:13px;line-height:1.35;width:100%;min-height:100%;box-sizing:border-box}
+.num,.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:12.5px}
+.na{color:#9A9AA2;font-family:'JetBrains Mono',monospace}
+.muted{color:#A2A2AA}
+.tag{display:inline-flex;align-items:center;font:700 10.5px/1 'JetBrains Mono',monospace;letter-spacing:.06em;padding:4px 6px;border-radius:999px;white-space:nowrap}
+.tag-live{background:#FF4FA3;color:#1A0010}
+.tag-demo{border:1px dashed #A99BFF;color:#C8BEFF;padding:3px 6px}
+.tag-sub{font-weight:600}
+.st{display:inline-flex;gap:5px;align-items:center;font:500 11.5px/1 'JetBrains Mono',monospace;white-space:nowrap}
+.st-live{color:#5BD6A0}.st-connecting{color:#7CB7FF}.st-resyncing{color:#FFC857}.st-down{color:#FF8A8A}
+.stale{display:inline-block;font:700 9.5px/1 'JetBrains Mono',monospace;letter-spacing:.08em;color:#0B0B0C;background:#FFC857;padding:3px 5px;border-radius:2px;margin-left:6px;vertical-align:1px}
+.side{font:700 11px/1 'JetBrains Mono',monospace;letter-spacing:.04em;padding:4px 7px;border-radius:3px;white-space:nowrap}
+.side-long{color:#5BD6A0;background:#0F2A1F}.side-short{color:#FF9A70;background:#2E170E}
+.pos{color:#5BD6A0}.neg{color:#FF9A70}
+.card{background:#161618;border:1px solid #2A2A2E;border-radius:10px}
+.card.stale-card{border-color:#5C4A1E;background:#17150F}
+.card.sel{border-color:#A99BFF}
+.h2{margin:0;font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#A2A2AA}
+.stat{display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:10.5px;color:#A2A2AA;letter-spacing:.04em}
+.att{display:grid;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #26262A;font-size:12px}
+.btn{font:500 12px/1 'Space Grotesk',sans-serif;color:#F2F2F3;background:#222226;border:1px solid #38383E;border-radius:6px;height:28px;padding:0 10px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#2A2A30}
+.btn:disabled{color:#7E7E86;background:#18181B;border-color:#2A2A2E;cursor:not-allowed}
+.btn-pri{background:#A99BFF;color:#110B2E;border-color:#A99BFF;font-weight:700}
+.btn-dng{color:#FFB199;border-color:#5A2A1C}
+.closebar{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));border:1px solid #38383E;border-radius:6px;overflow:hidden}
+.closebar span{display:flex;align-items:center;padding:0 8px;font-size:11px;color:#A2A2AA;background:#1C1C1F;border-right:1px solid #38383E}
+.closebar button{height:30px;background:#222226;color:#F2F2F3;border:0;border-right:1px solid #38383E;font:500 12px 'JetBrains Mono',monospace;cursor:pointer}
+.closebar button:last-child{border-right:0}
+.closebar button:disabled{color:#7E7E86;background:#18181B;cursor:not-allowed}
+.in{height:36px;width:100%;box-sizing:border-box;background:#0B0B0C;border:1px solid #38383E;color:#F2F2F3;border-radius:6px;padding:0 10px;font:13px 'JetBrains Mono',monospace}
+.in::placeholder{color:#7E7E86}
+.lbl{display:block;font-size:11px;color:#A2A2AA;margin-bottom:4px}
+.seg{display:flex;border:1px solid #38383E;border-radius:6px;overflow:hidden}
+.seg button{flex:1;height:32px;background:#0B0B0C;color:#A2A2AA;border:0;border-right:1px solid #38383E;font:500 12px 'Space Grotesk',sans-serif;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button.on{background:#2A2A30;color:#F2F2F3}
+.seg button.buy.on{background:#0F2A1F;color:#5BD6A0}
+.seg button.sell.on{background:#2E170E;color:#FF9A70}
+.kv{display:flex;justify-content:space-between;gap:8px;padding:3px 0}
+.rail-i{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid #2A2A2E;border-radius:8px;background:#121214}
+.rail-i.live{border-color:#7A2550}
+table.h{width:100%;border-collapse:collapse;table-layout:fixed}
+.h th{font-size:10.5px;font-weight:500;color:#A2A2AA;text-align:left;padding:6px 10px;border-bottom:1px solid #26262A;letter-spacing:.04em}
+.h td{padding:0 10px;height:30px;border-bottom:1px solid #1E1E22;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h .r{text-align:right}
+.h tr.stale-row td{background:#17150F}
+
+</style>
+</helmet>
+<div class="root"><header style="display:flex;align-items:center;gap:16px;padding:12px 20px;border-bottom:1px solid #1E1E22"><span style="font-weight:700;font-size:16px;letter-spacing:-.01em">tradedeck</span><span class="muted" style="font-size:12px">localhost</span><span style="flex:1"></span><span class="muted" style="font-size:12px">spot last</span><span class="mono" style="font-size:12px">BTCUSDT <span class="num">77366.00000000</span></span><span class="mono" style="font-size:12px">USDCUSDT <span class="num">1.00141000</span></span></header>
+<div style="display:grid;grid-template-columns:232px minmax(0,1fr) 330px;gap:16px;padding:16px 20px 24px;align-items:start">
+<nav aria-label="Accounts" style="display:flex;flex-direction:column;gap:8px;position:sticky;top:16px"><h2 class="h2" style="margin-bottom:2px">Accounts · 4</h2><div class="rail-i live">
+<div style="display:flex;gap:6px;align-items:center"><span class="tag tag-live">LIVE<span class="tag-sub"> · READ-ONLY</span></span></div>
+<div style="font-weight:600;font-size:13px">binance-live</div>
+<div style="display:flex;justify-content:space-between;align-items:center"><span class="st st-connecting"><span aria-hidden="true">○</span>connecting</span><span class="stale">STALE</span></div>
+<div style="display:flex;justify-content:space-between;align-items:center"><span class="muted" style="font-size:11px">snapshot</span><span class="na">—</span></div>
+<div style="display:flex;justify-content:space-between;align-items:center"><span class="muted" style="font-size:11px">Futures USDT</span><span class="na">—</span></div>
+<div><span class="muted" style="font-size:11px"><span class="na">—</span> pos · <span class="na">—</span> ord</span></div><div style="display:flex;gap:5px;align-items:center;font-size:11px;color:#FFA6CF"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Read-only · no order actions</div>
+</div><div class="rail-i ">
+<div style="display:flex;gap:6px;align-items:center"><span class="tag tag-demo">DEMO</span></div>
+<div style="font-weight:600;font-size:13px">binance-demo</div>
+<div style="display:flex;justify-content:space-between;align-items:center"><span class="st st-live"><span aria-hidden="true">●</span>live</span></div>
+<div style="display:flex;justify-content:space-between;align-items:center"><span class="muted" style="font-size:11px">snapshot</span><span class="num muted" style="font-size:11px">15:02:14Z</span></div>
+<div style="display:flex;justify-content:space-between;align-items:center"><span class="muted" style="font-size:11px">Futures USDT</span><span class="num ">4998.27565467</span></div>
+<div><span class="num muted" style="font-size:11px">0 pos · 0 ord</span></div>
+</div><div class="rail-i ">
+<div style="display:flex;gap:6px;align-items:center"><span class="tag tag-demo">DEMO</span></div>
+<div style="font-weight:600;font-size:13px">binance-demo (oneway mode)</div>
+<div style="display:flex;justify-content:space-between;align-items:center"><span class="st st-live"><span aria-hidden="true">●</span>live</span></div>
+<div style="display:flex;justify-content:space-between;align-items:center"><span class="muted" style="font-size:11px">snapshot</span><span class="num muted" style="font-size:11px">15:02:35Z</span></div>
+<div style="display:flex;justify-content:space-between;align-items:center"><span class="muted" style="font-size:11px">Futures USDT</span><span class="num ">4999.84383765</span></div>
+<div><span class="num muted" style="font-size:11px">2 pos · 3 ord</span></div>
+</div><div class="rail-i ">
+<div style="display:flex;gap:6px;align-items:center"><span class="tag tag-demo">DEMO</span></div>
+<div style="font-weight:600;font-size:13px">binance-demo (hedge mode)</div>
+<div style="display:flex;justify-content:space-between;align-items:center"><span class="st st-resyncing"><span aria-hidden="true">◐</span>resyncing</span><span class="stale">STALE</span></div>
+<div style="display:flex;justify-content:space-between;align-items:center"><span class="muted" style="font-size:11px">snapshot</span><span class="num muted" style="font-size:11px">15:02:35Z</span></div>
+<div style="display:flex;justify-content:space-between;align-items:center"><span class="muted" style="font-size:11px">Futures USDT</span><span class="num ">4998.26245962</span></div>
+<div><span class="num muted" style="font-size:11px">2 pos · 2 ord</span></div>
+</div></nav>
+<main style="display:flex;flex-direction:column;gap:18px;min-width:0">
+<section><div style="display:flex;align-items:center;gap:10px;margin:4px 0 8px"><h2 class="h2">Positions · 4</h2><span class="muted" style="font-size:12px">TP/SL orders sit on the position they protect</span><span style="flex:1"></span></div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px"><article class="card  " style="padding:12px 14px;display:flex;flex-direction:column;gap:10px;min-width:0">
+<div style="display:flex;align-items:center;gap:6px;min-width:0"><span class="tag tag-demo">DEMO</span><span class="muted" style="font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">binance-demo (oneway mode)</span><span style="flex:1"></span><span class="st st-live"><span aria-hidden="true">●</span>live</span></div>
+<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="mono" style="font-size:17px;font-weight:700">BTCUSDT</span><span class="muted" style="font-size:11px">Perp</span><span class="side side-long">▲ LONG</span><span class="num" style="font-size:12px">7×</span><span style="font-size:12px">Cross</span><span style="flex:1"></span><span style="display:flex;flex-direction:column;align-items:flex-end"><span class="muted" style="font-size:10.5px">Unrealized PnL · USDT</span><span style="font-size:15px"><span class="num neg" title="loss">-0.00456000</span></span></span></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px"><div class="stat"><span class="k">Size · BTC</span><span class="num ">0.0024</span></div><div class="stat"><span class="k">Entry</span><span class="num ">80345.2</span></div><div class="stat"><span class="k">Mark</span><span class="num ">80343.30000000</span></div><div class="stat"><span class="k">Liq. price</span><span class="na">—</span></div></div>
+<div><div class="att" style="grid-template-columns:auto minmax(0,1fr) auto"><span class="side side-short">SELL</span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Take-profit market · trigger <span class="num">90000</span> · qty <span class="num">0.0024</span> · filled <span class="num">0</span> · reduce-only</span><span style="display:flex;gap:4px"><button class="btn" type="button">Amend</button><button class="btn" type="button">Cancel</button></span></div><div class="att" style="grid-template-columns:auto minmax(0,1fr) auto"><span class="side side-short">SELL</span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Stop market · trigger <span class="num">75000</span> · qty <span class="num">0.0024</span> · filled <span class="num">0</span> · reduce-only</span><span style="display:flex;gap:4px"><button class="btn" type="button">Amend</button><button class="btn" type="button">Cancel</button></span></div></div>
+<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><div class="closebar" style="flex:1 1 220px"><span>Close</span><button type="button">25%</button><button type="button">50%</button><button type="button">75%</button><button type="button">100%</button></div><button class="btn" type="button">Leverage</button><button class="btn" type="button">Margin</button></div>
+</article><article class="card  sel" style="padding:12px 14px;display:flex;flex-direction:column;gap:10px;min-width:0">
+<div style="display:flex;align-items:center;gap:6px;min-width:0"><span class="tag tag-demo">DEMO</span><span class="muted" style="font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">binance-demo (oneway mode)</span><span style="flex:1"></span><span class="st st-live"><span aria-hidden="true">●</span>live</span></div>
+<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="mono" style="font-size:17px;font-weight:700">ETHUSDT</span><span class="muted" style="font-size:11px">Perp</span><span class="side side-short">▼ SHORT</span><span class="num" style="font-size:12px">3×</span><span style="font-size:12px">Isolated</span><span style="flex:1"></span><span style="display:flex;flex-direction:column;align-items:flex-end"><span class="muted" style="font-size:10.5px">Unrealized PnL · USDT</span><span style="font-size:15px"><span class="num neg" title="loss">-0.71740281</span></span></span></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px"><div class="stat"><span class="k">Size · ETH</span><span class="num ">0.085</span></div><div class="stat"><span class="k">Entry</span><span class="num ">2324.44</span></div><div class="stat"><span class="k">Mark</span><span class="num ">2332.88003317</span></div><div class="stat"><span class="k">Liq. price</span><span class="num ">3084.08915411</span></div></div>
+<div><div class="att" style="grid-template-columns:1fr auto"><span class="muted">No take-profit or stop-loss</span><button class="btn" type="button">Add TP/SL</button></div></div>
+<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><div class="closebar" style="flex:1 1 220px"><span>Close</span><button type="button">25%</button><button type="button">50%</button><button type="button">75%</button><button type="button">100%</button></div><button class="btn" type="button">Leverage</button><button class="btn" type="button">Margin</button></div>
+</article><article class="card stale-card " style="padding:12px 14px;display:flex;flex-direction:column;gap:10px;min-width:0">
+<div style="display:flex;align-items:center;gap:6px;min-width:0"><span class="tag tag-demo">DEMO</span><span class="muted" style="font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">binance-demo (hedge mode)</span><span class="stale">STALE</span><span style="flex:1"></span><span class="st st-resyncing"><span aria-hidden="true">◐</span>resyncing</span></div>
+<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="mono" style="font-size:17px;font-weight:700">BTCUSDT</span><span class="muted" style="font-size:11px">Perp</span><span class="side side-long">▲ LONG</span><span class="num" style="font-size:12px">7×</span><span style="font-size:12px">Cross</span><span class="muted" style="font-size:11px">long side</span><span style="flex:1"></span><span style="display:flex;flex-direction:column;align-items:flex-end"><span class="muted" style="font-size:10.5px">Unrealized PnL · USDT</span><span style="font-size:15px"><span class="num neg" title="loss">-0.10476622</span></span></span></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px"><div class="stat"><span class="k">Size · BTC</span><span class="num ">0.0018</span></div><div class="stat"><span class="k">Entry</span><span class="num ">80349.90000000001</span></div><div class="stat"><span class="k">Mark</span><span class="num ">80291.69653986</span></div><div class="stat"><span class="k">Liq. price</span><span class="num ">249929135.69920683</span></div></div>
+<div><div class="att" style="grid-template-columns:auto minmax(0,1fr) auto"><span class="side side-short">SELL</span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Take-profit market · trigger <span class="num">80400.0</span> · qty <span class="num">0.0018</span> · filled <span class="num">0</span> · reduce-only</span><span style="display:flex;gap:4px"><button class="btn" type="button" disabled="">Amend</button><button class="btn" type="button" disabled="">Cancel</button></span></div></div>
+<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><div class="closebar" style="flex:1 1 220px"><span>Close</span><button type="button" disabled="">25%</button><button type="button" disabled="">50%</button><button type="button" disabled="">75%</button><button type="button" disabled="">100%</button></div><button class="btn" type="button" disabled="">Leverage</button><button class="btn" type="button" disabled="">Margin</button></div>
+</article><article class="card stale-card " style="padding:12px 14px;display:flex;flex-direction:column;gap:10px;min-width:0">
+<div style="display:flex;align-items:center;gap:6px;min-width:0"><span class="tag tag-demo">DEMO</span><span class="muted" style="font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">binance-demo (hedge mode)</span><span class="stale">STALE</span><span style="flex:1"></span><span class="st st-resyncing"><span aria-hidden="true">◐</span>resyncing</span></div>
+<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="mono" style="font-size:17px;font-weight:700">BTCUSDT</span><span class="muted" style="font-size:11px">Perp</span><span class="side side-short">▼ SHORT</span><span class="num" style="font-size:12px">7×</span><span style="font-size:12px">Cross</span><span class="muted" style="font-size:11px">short side</span><span style="flex:1"></span><span style="display:flex;flex-direction:column;align-items:flex-end"><span class="muted" style="font-size:10.5px">Unrealized PnL · USDT</span><span style="font-size:15px"><span class="num pos" title="gain">+0.05652622</span></span></span></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px"><div class="stat"><span class="k">Size · BTC</span><span class="num ">0.0018</span></div><div class="stat"><span class="k">Entry</span><span class="num ">80323.1</span></div><div class="stat"><span class="k">Mark</span><span class="num ">80291.69653986</span></div><div class="stat"><span class="k">Liq. price</span><span class="num ">249929135.69920683</span></div></div>
+<div><div class="att" style="grid-template-columns:1fr auto"><span class="muted">No take-profit or stop-loss</span><button class="btn" type="button" disabled="">Add TP/SL</button></div></div>
+<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><div class="closebar" style="flex:1 1 220px"><span>Close</span><button type="button" disabled="">25%</button><button type="button" disabled="">50%</button><button type="button" disabled="">75%</button><button type="button" disabled="">100%</button></div><button class="btn" type="button" disabled="">Leverage</button><button class="btn" type="button" disabled="">Margin</button></div>
+</article><article class="card stale-card" style="padding:12px 14px;display:flex;flex-direction:column;gap:10px;border-style:dashed">
+<div style="display:flex;align-items:center;gap:6px"><span class="tag tag-live">LIVE<span class="tag-sub"> · READ-ONLY</span></span><span class="muted" style="font-size:11.5px">binance-live</span><span class="stale">STALE</span><span style="flex:1"></span><span class="st st-connecting"><span aria-hidden="true">○</span>connecting</span></div>
+<div style="font-size:13px">Positions appear after the first snapshot.</div>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 12px"><div class="stat"><span class="k">Size</span><span class="na">—</span></div><div class="stat"><span class="k">Entry</span><span class="na">—</span></div><div class="stat"><span class="k">Mark</span><span class="na">—</span></div><div class="stat"><span class="k">Liq. price</span><span class="na">—</span></div></div>
+<div style="display:flex;gap:5px;align-items:center;font-size:11.5px;color:#FFA6CF"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Live account: close, TP/SL and leverage are disabled.</div>
+</article></div></section>
+<section><div style="display:flex;align-items:center;gap:10px;margin:4px 0 8px"><h2 class="h2">Other open orders · 2</h2><button class="btn btn-dng" type="button">Cancel all on oneway mode…</button><span style="flex:1"></span></div><div class="card" style="overflow:hidden"><div style="overflow-x:auto"><table class="h" style="min-width:1000px"><colgroup><col style="width:58px"><col style="width:190px"><col style="width:120px"><col style="width:56px"><col style="width:70px"><col style="width:52px"><col style="width:104px"><col style="width:104px"><col style="width:124px"><col style="width:70px"><col style="width:52px"><col style="width:150px"></colgroup><thead><tr><th></th><th>Account</th><th>Instrument</th><th>Side</th><th>Type</th><th>Status</th><th class="r">Qty</th><th class="r">Filled</th><th class="r">Price</th><th class="r">Trigger</th><th>R-only</th><th></th></tr></thead><tbody><tr class=""><td><span class="tag tag-demo">DEMO</span></td><td style="font-size:12px">binance-demo (oneway mode)</td><td><span class="mono" style="font-weight:600">BTCUSDT</span> <span class="muted" style="font-size:11px">Spot</span></td><td><span class="side side-long">BUY</span></td><td>Limit</td><td>New</td><td class="r"><span class="num ">0.00010000</span></td><td class="r"><span class="num ">0.00000000</span></td><td class="r"><span class="num ">50000.00000000</span></td><td class="r"><span class="na">—</span></td><td>No</td><td class="r"><button class="btn" type="button">Amend</button> <button class="btn" type="button">Cancel</button></td></tr><tr class="stale-row"><td><span class="tag tag-demo">DEMO</span></td><td style="font-size:12px">binance-demo (hedge mode)<span class="stale">STALE</span></td><td><span class="mono" style="font-weight:600">BTCUSDT</span> <span class="muted" style="font-size:11px">Spot</span></td><td><span class="side side-long">BUY</span></td><td>Limit</td><td>New</td><td class="r"><span class="num ">0.00010000</span></td><td class="r"><span class="num ">0.00000000</span></td><td class="r"><span class="num ">50000.00000000</span></td><td class="r"><span class="na">—</span></td><td>No</td><td class="r"><button class="btn" type="button" disabled="">Amend</button> <button class="btn" type="button" disabled="">Cancel</button></td></tr></tbody></table></div></div></section>
+<section><div style="display:flex;align-items:center;gap:10px;margin:4px 0 8px"><h2 class="h2">Spot holdings</h2><span class="muted" style="font-size:12px">value = total × spot last</span><span style="flex:1"></span></div><div class="card" style="overflow:hidden"><table class="h" style="min-width:560px"><colgroup><col style="width:62px"><col style="width:34%"><col><col><col style="width:90px"></colgroup><thead><tr><th></th><th>Asset · account</th><th class="r">Total</th><th class="r">Value USDT</th><th class="r">Avg. cost</th></tr></thead><tbody><tr class="stale-row"><td><span class="tag tag-live">LIVE</span></td><td><span class="na">—</span><span class="stale">STALE</span></td><td class="r"><span class="na">—</span></td><td class="r"><span class="na">—</span></td><td class="r"><span class="na">—</span></td></tr><tr class=""><td><span class="tag tag-demo">DEMO</span></td><td><span class="mono" style="font-weight:600">BTC</span> <span class="muted" style="font-size:11px">binance-demo</span></td><td class="r"><span class="num ">0.00024975</span></td><td class="r"><span class="num ">19.3221585</span></td><td class="r"><span class="na">—</span></td></tr><tr class=""><td><span class="tag tag-demo">DEMO</span></td><td><span class="mono" style="font-weight:600">USDT</span> <span class="muted" style="font-size:11px">binance-demo</span></td><td class="r"><span class="num ">4980.3989395</span></td><td class="r"><span class="num ">4980.3989395</span></td><td class="r"><span class="na">—</span></td></tr><tr class=""><td><span class="tag tag-demo">DEMO</span></td><td><span class="mono" style="font-weight:600">USDC</span> <span class="muted" style="font-size:11px">binance-demo</span></td><td class="r"><span class="num ">5000</span></td><td class="r"><span class="num ">5007.05</span></td><td class="r"><span class="na">—</span></td></tr><tr class=""><td><span class="tag tag-demo">DEMO</span></td><td><span class="mono" style="font-weight:600">BTC</span> <span class="muted" style="font-size:11px">oneway mode</span></td><td class="r"><span class="num ">0.00011988</span></td><td class="r"><span class="num ">9.27463608</span></td><td class="r"><span class="na">—</span></td></tr><tr class=""><td><span class="tag tag-demo">DEMO</span></td><td><span class="mono" style="font-weight:600">USDT</span> <span class="muted" style="font-size:11px">oneway mode</span></td><td class="r"><span class="num ">4990.3673408</span></td><td class="r"><span class="num ">4990.3673408</span></td><td class="r"><span class="na">—</span></td></tr><tr class=""><td><span class="tag tag-demo">DEMO</span></td><td><span class="mono" style="font-weight:600">USDC</span> <span class="muted" style="font-size:11px">oneway mode</span></td><td class="r"><span class="num ">5000</span></td><td class="r"><span class="num ">5007.05</span></td><td class="r"><span class="na">—</span></td></tr><tr class="stale-row"><td><span class="tag tag-demo">DEMO</span></td><td><span class="mono" style="font-weight:600">BTC</span> <span class="muted" style="font-size:11px">hedge mode</span><span class="stale">STALE</span></td><td class="r"><span class="num ">0.00011988</span></td><td class="r"><span class="num ">9.27463608</span></td><td class="r"><span class="na">—</span></td></tr><tr class="stale-row"><td><span class="tag tag-demo">DEMO</span></td><td><span class="mono" style="font-weight:600">USDT</span> <span class="muted" style="font-size:11px">hedge mode</span><span class="stale">STALE</span></td><td class="r"><span class="num ">4990.3673408</span></td><td class="r"><span class="num ">4990.3673408</span></td><td class="r"><span class="na">—</span></td></tr><tr class="stale-row"><td><span class="tag tag-demo">DEMO</span></td><td><span class="mono" style="font-weight:600">USDC</span> <span class="muted" style="font-size:11px">hedge mode</span><span class="stale">STALE</span></td><td class="r"><span class="num ">5000</span></td><td class="r"><span class="num ">5007.05</span></td><td class="r"><span class="na">—</span></td></tr></tbody></table></div></section>
+</main>
+<aside style="position:sticky;top:16px"><section id="ticket" class="card" style="padding:14px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;align-items:center;gap:8px"><h2 class="h2">New order</h2><span style="flex:1"></span><span class="tag tag-demo">DEMO</span></div>
+<div><label class="lbl" for="c-acct">Account · Demo only</label><select id="c-acct" class="in" style="font-family:'Space Grotesk',sans-serif"><option disabled="">LIVE · binance-live — read-only</option><option>DEMO · binance-demo</option><option selected="">DEMO · binance-demo (oneway mode)</option><option disabled="">DEMO · binance-demo (hedge mode) — resyncing</option></select></div>
+<div style="display:flex;gap:6px;align-items:flex-start;font-size:11px;color:#FFA6CF"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>LIVE · binance-live is read-only and can't be picked here.</span></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><span class="lbl">Market</span><div class="seg"><button type="button">Spot</button><button type="button" class="on">USDⓈ-M</button></div></div><div><label class="lbl" for="c-i">Instrument</label><select id="c-i" class="in"><option>ETHUSDT</option><option>BTCUSDT</option></select></div></div>
+<div class="seg"><button type="button" class="buy" style="height:40px;font-weight:700">▲ BUY · LONG</button><button type="button" class="sell on" style="height:40px;font-weight:700">▼ SELL · SHORT</button></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><span class="lbl">Type</span><div class="seg"><button type="button" class="on">Market</button><button type="button">Limit</button></div></div><div><span class="lbl">Margin</span><div class="seg"><button type="button">Cross</button><button type="button" class="on">Isolated</button></div></div></div>
+<div><span class="lbl">Leverage · max 100×</span><div style="display:grid;grid-template-columns:36px 1fr 36px;gap:4px"><button class="btn" type="button" aria-label="Decrease leverage" style="height:36px">−</button><input class="in" aria-label="Leverage" value="3×" style="text-align:center"><button class="btn" type="button" aria-label="Increase leverage" style="height:36px">+</button></div></div>
+<div><label class="lbl" for="c-q">Quantity (ETH) · step 0.001 · min 0.001</label><input id="c-q" class="in" placeholder="—"></div>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px"><button class="btn" type="button">25%</button><button class="btn" type="button">50%</button><button class="btn" type="button">75%</button><button class="btn" type="button">100%</button></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label class="lbl" for="c-tp">Take-profit trigger</label><input id="c-tp" class="in" placeholder="optional"></div><div><label class="lbl" for="c-sl">Stop-loss trigger</label><input id="c-sl" class="in" placeholder="optional"></div></div>
+<label style="display:flex;gap:8px;align-items:center;font-size:12px"><input type="checkbox" style="accent-color:#A99BFF;margin:0"> Reduce-only</label>
+<div style="border-top:1px solid #26262A;padding-top:8px;font-size:12px"><div class="kv"><span class="muted">Est. notional</span><span class="na">—</span></div><div class="kv"><span class="muted">Est. fee</span><span class="na">—</span></div><div class="kv"><span class="muted">Min. notional</span><span class="num">20 USDT</span></div></div>
+<button class="btn btn-pri" type="button" style="height:42px;font-size:13px">Review SELL · SHORT</button>
+</section></aside>
+</div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

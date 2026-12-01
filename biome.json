@@ -12,6 +12,7 @@
 			"!**/dist",
 			"!**/__recordings__",
 			"!packages/db/drizzle",
+			"!design/handoff",
 			"!**/*.md",
 			"!bun.lock"
 		]
