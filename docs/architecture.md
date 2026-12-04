@@ -64,11 +64,12 @@ the clock as a parameter; that is what lets `apps/web` import it.
 
 - `apps/server` listens on `127.0.0.1:8790` — never `0.0.0.0`, never a LAN address. `bun run
   server` starts it (`apps/server/src/index.ts`); SIGINT/SIGTERM end every stream before it exits.
-- Development: the Vite dev server on `localhost:5173` proxies `/api` and `/ws` to the server. Both
-  proxy entries set `changeOrigin: true` (so the forwarded `Host` is `127.0.0.1:8790`) and `/ws`
-  sets `ws: true`. The browser's `Origin` stays `http://localhost:5173`, which the guard allows.
-- Production: `apps/web` is built once and served by `apps/server` from the same origin, from
-  `apps/web/dist` whenever that build exists.
+- Development: `bun run dev` starts the server and the Vite dev server on `localhost:5173`, which
+  proxies `/api` and `/ws` to the server. Both proxy entries set `changeOrigin: true` (so the
+  forwarded `Host` is `127.0.0.1:8790`) and `/ws` sets `ws: true`. The browser's `Origin` stays
+  `http://localhost:5173`, which the guard allows; `strictPort` keeps Vite off any other port.
+- Production: `apps/web` is built once (`bun run build`) and served by `apps/server` from the same
+  origin, from `apps/web/dist` whenever that build exists.
 - **Loopback guard** — middleware in front of every route, the WebSocket upgrade included, built
   from the port the server listens on (8790; the tests use a random one):
   - `403` when `Host` ∉ {`127.0.0.1:8790`, `localhost:8790`};
@@ -414,8 +415,8 @@ venue: base URLs, the API-key header and the server-time endpoint come from the 
 - The store (`apps/server/src/store.ts`) applies the rules above to balances, positions and orders
   alike (each carries `updatedAt`). A balance whose total is zero is removed. Fills are only
   forwarded; the ledger (M1 issue 12) stores them.
-- The UI shows per-account status and a "stale" badge on every row of an account whose status is
-  not `live`.
+- The UI shows per-account status and a "stale" badge on every row of an account that has data and
+  is not `live`, and on every row of every account while the browser has lost the server.
 
 ## 7. Server ↔ UI protocol
 
@@ -448,8 +449,14 @@ parses what it receives with the same schemas.
 - On connect, `/ws` sends the snapshot, then the latest price of every instrument that has one,
   then deltas. Every message is checked against `ServerMessageSchema` first; one that fails is
   logged and never sent.
-- The web app keeps this state in a Zustand store with per-field selectors; it has no other data
-  source in M1. Order intents (M2) are REST `POST`s whose results arrive back over `/ws`.
+- The web app (`apps/web/src/state/`) keeps this state in a Zustand store with per-field
+  selectors; it has no other data source in M1. It parses every message with
+  `ServerMessageSchema` and logs and drops one that fails; a closed socket reconnects after
+  1 s, 2 s, 4 s … up to 10 s, and the snapshot sent on connect replaces the state. Order intents
+  (M2) are REST `POST`s whose results arrive back over `/ws`.
+- The positions view shows a TP/SL order on the position it protects: a conditional derivatives
+  order on the same instrument and position side, on the closing side. Every other open order is
+  in the orders table, which counts the ones shown on position cards.
 
 ## 8. Order lifecycle (M2)
 
@@ -619,9 +626,12 @@ Workflow for every issue (`CLAUDE.md`, Workflow):
    them: unit tests for core rules, integration tests with recordings and fake sockets for adapters
    and the server. The code follows.
 2. From #12 on, an issue that changes a user-visible flow also adds an end-to-end journey: a
-   browser drives the web app and the server against a fake venue (recorded responses and a local
-   fake WebSocket), never a live or Demo venue (hard rule 9), and the journeys run in CI. #12 picks
-   the tool and adds the first journeys.
+   browser drives the web app and the server against a fake venue, never a live or Demo venue
+   (hard rule 9), and the journeys run in CI. Playwright drives Chromium
+   (`apps/web/e2e/*.e2e.ts`, `bun run e2e`) against `apps/server/e2e/harness.ts`: the real store,
+   sessions and app, Binance adapters replaying the Demo recordings, a local `Bun.serve` venue
+   that answers the stream handshakes, ticks prices and can cut and restore an account's private
+   streams, and timers scaled to a tenth (`docs/decisions.md`, 2026-12-04).
 3. Each implementation milestone (M1–M4) ends with a manual smoke run against Binance Demo on the
    owner's machine and Demo account: the owner does the interactive steps (adding the key, acting
    in the Binance UI), and Claude runs the non-interactive checks.

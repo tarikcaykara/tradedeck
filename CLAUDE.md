@@ -52,14 +52,14 @@ signals or scheduled orders are part of any planned milestone (M0–M4).
 | Runtime / package manager | Bun 1.4.x (workspaces) |
 | Language | TypeScript strict + `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`, `verbatimModuleSyntax`, explicit `.ts` import extensions |
 | Server | Hono 4 + `@hono/bun` for WebSocket (`hono/bun` is deprecated) |
-| Web | React 19 + Vite 8 + Tailwind v4 + shadcn/ui |
+| Web | React 19 + Vite 8 + Tailwind v4; shadcn/ui from M2 |
 | Client state | Zustand (state pushed over the WebSocket) |
 | Database | SQLite via `bun:sqlite` + Drizzle (`drizzle-orm/bun-sqlite`) + drizzle-kit |
 | Validation | Zod at every boundary |
 | Decimals | decimal.js |
 | CLI | `@clack/prompts` |
 | Lint / format | Biome |
-| Tests | `bun test` |
+| Tests | `bun test`; Playwright (Chromium) for the end-to-end journeys |
 
 Not used: ccxt, `binance-connector-js`, TanStack Query (until a polled REST need appears), any
 desktop shell (Tauri/Electron). See `docs/decisions.md`.
@@ -102,15 +102,18 @@ a credential or talks to a venue. Each later venue is its own package (`packages
 ## Commands
 
 `check`, `typecheck` and `test` exist since M1 issue 1 (#2), `db:generate` since #4, `cli` since
-#10, `audit` since #39 and `server` since #11; `dev` lands with #12, together with the code it runs.
+#10, `audit` since #39, `server` since #11, and `dev`, `build` and `e2e` since #12.
 
 ```bash
 bun install
-bun run dev                      # server + Vite dev server
-bun run server                   # apps/server on 127.0.0.1:8790
+bun run dev                      # server + Vite dev server (http://localhost:5173)
+bun run server                   # apps/server on 127.0.0.1:8790; serves apps/web/dist when built
+bun run build                    # apps/web → apps/web/dist
 bun run cli -- <cmd>             # keys add|list|remove, doctor
 bun run db:generate              # migration from packages/db/src/schema.ts (add --name <slug>)
 bun run check && bun run typecheck && bun test && bun run audit   # the gate — green before every commit
+bun run e2e                      # build, then the Playwright journeys; CI runs them in the gate
+                                 # (once: cd apps/web && bunx playwright install chromium)
 ```
 
 ## Workflow
