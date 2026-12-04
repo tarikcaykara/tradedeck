@@ -1,0 +1,170 @@
+import { describe, expect, test } from "bun:test";
+import type { ServerMessage } from "@tradedeck/core";
+import { createDeckStore } from "../src/state/store.ts";
+import {
+	BTC_PERP,
+	BTC_SPOT,
+	balance,
+	HEDGE,
+	INSTRUMENTS,
+	ONEWAY,
+	order,
+	position,
+	price,
+	snapshot,
+	T0,
+} from "./fixtures.ts";
+
+function setup() {
+	const store = createDeckStore();
+	const apply = (m: ServerMessage) => store.getState().apply(m);
+	apply({
+		type: "snapshot",
+		state: {
+			accounts: [ONEWAY, HEDGE],
+			instruments: INSTRUMENTS,
+			snapshots: [
+				snapshot(ONEWAY.id, {
+					balances: [balance("BTC", "0.00011988")],
+					positions: [position()],
+					openOrders: [order()],
+				}),
+				snapshot(HEDGE.id, {
+					balances: [balance("USDT", "10", { accountId: HEDGE.id })],
+				}),
+			],
+		},
+	});
+	return { store, apply, state: () => store.getState() };
+}
+
+describe("deck store", () => {
+	test("a snapshot sets accounts, data and instruments and keeps prices", () => {
+		const store = createDeckStore();
+		const p = price(BTC_PERP.id, "80400.1");
+		store.getState().apply({ type: "price", ...p });
+		store.getState().apply({
+			type: "snapshot",
+			state: {
+				accounts: [ONEWAY],
+				instruments: [BTC_SPOT],
+				snapshots: [
+					snapshot(ONEWAY.id, { balances: [balance("BTC", "0.00011988")] }),
+				],
+			},
+		});
+		const s = store.getState();
+		expect(s.accounts).toEqual([ONEWAY]);
+		expect(s.instruments).toEqual({ [BTC_SPOT.id]: BTC_SPOT });
+		expect(s.data[ONEWAY.id]?.balances).toEqual({
+			"spot|BTC": balance("BTC", "0.00011988"),
+		});
+		expect(s.data[ONEWAY.id]?.fetchedAt).toBe(T0);
+		expect(s.prices).toEqual({ [BTC_PERP.id]: p });
+	});
+
+	test("a second snapshot drops an account absent from it", () => {
+		const { apply, state } = setup();
+		apply({
+			type: "snapshot",
+			state: {
+				accounts: [ONEWAY, HEDGE],
+				instruments: [],
+				snapshots: [snapshot(ONEWAY.id)],
+			},
+		});
+		expect(Object.keys(state().data)).toEqual([ONEWAY.id]);
+		// Instruments accumulate: a later snapshot lists only what it references.
+		expect(Object.keys(state().instruments)).toHaveLength(INSTRUMENTS.length);
+	});
+
+	test("a zero total, a zero size and a canceled order remove their rows", () => {
+		const { apply, state } = setup();
+		apply({ type: "balance", balance: balance("BTC", "0.00000000") });
+		apply({ type: "position", position: position({ size: "0" }) });
+		apply({ type: "order", order: order({ status: "canceled" }) });
+		const d = state().data[ONEWAY.id];
+		expect(d?.balances).toEqual({});
+		expect(d?.positions).toEqual({});
+		expect(d?.orders).toEqual({});
+	});
+
+	test("deltas upsert by row key", () => {
+		const { apply, state } = setup();
+		apply({ type: "balance", balance: balance("BTC", "1") });
+		apply({ type: "order", order: order({ venueOrderId: "2" }) });
+		const d = state().data[ONEWAY.id];
+		expect(d?.balances["spot|BTC"]?.total).toBe("1");
+		expect(Object.keys(d?.orders ?? {})).toEqual([
+			`${BTC_SPOT.id}|1`,
+			`${BTC_SPOT.id}|2`,
+		]);
+	});
+
+	test("a delta for an account without data is ignored", () => {
+		const { apply, state } = setup();
+		const before = state();
+		apply({
+			type: "balance",
+			balance: balance("BTC", "1", { accountId: "acc-other" }),
+		});
+		expect(state()).toBe(before);
+	});
+
+	test("a price older than the stored one is ignored", () => {
+		const { apply, state } = setup();
+		apply({ type: "price", ...price(BTC_PERP.id, "2", T0 + 10) });
+		apply({ type: "price", ...price(BTC_PERP.id, "1", T0 + 5) });
+		expect(state().prices[BTC_PERP.id]).toEqual(
+			price(BTC_PERP.id, "2", T0 + 10),
+		);
+	});
+
+	test("account_status changes only that account", () => {
+		const { apply, state } = setup();
+		const hedge = state().accounts?.[1];
+		apply({ type: "account_status", accountId: ONEWAY.id, status: "down" });
+		expect(state().accounts?.[0]?.status).toBe("down");
+		expect(state().accounts?.[1]).toBe(hedge);
+	});
+
+	test("account_status before the first snapshot is a no-op", () => {
+		const store = createDeckStore();
+		const before = store.getState();
+		before.apply({
+			type: "account_status",
+			accountId: ONEWAY.id,
+			status: "live",
+		});
+		expect(store.getState()).toBe(before);
+	});
+
+	test("a fill leaves the state object identical", () => {
+		const { apply, state } = setup();
+		const before = state();
+		apply({
+			type: "fill",
+			fill: {
+				accountId: ONEWAY.id,
+				instrumentId: BTC_SPOT.id,
+				venueTradeId: "t1",
+				venueOrderId: "1",
+				side: "buy",
+				qty: "0.0001",
+				price: "50000",
+				fee: "0",
+				feeAsset: "BTC",
+				realizedPnl: null,
+				ts: T0,
+			},
+		});
+		expect(state()).toBe(before);
+	});
+
+	test("updating one account keeps the other account's data reference", () => {
+		const { apply, state } = setup();
+		const hedge = state().data[HEDGE.id];
+		apply({ type: "balance", balance: balance("BTC", "1") });
+		expect(state().data[HEDGE.id]).toBe(hedge);
+	});
+});

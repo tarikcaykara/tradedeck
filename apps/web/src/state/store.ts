@@ -1,0 +1,205 @@
+/**
+ * The browser's copy of the server state, fed only by `/ws` messages
+ * (docs/architecture.md §7). It mirrors the server store's row keys and
+ * removal rules (`apps/server/src/store.ts`); the server already dropped
+ * older events, so every delta here is applied as it arrives.
+ *
+ * Updates are immutable and touch only the changed account's `AccountData`,
+ * so a component selecting another account keeps its reference and does not
+ * re-render.
+ */
+import type {
+	AccountSnapshot,
+	AccountSummary,
+	Balance,
+	Instrument,
+	Order,
+	OrderStatus,
+	Position,
+	PriceUpdate,
+	ServerMessage,
+} from "@tradedeck/core";
+import { useStore } from "zustand";
+import { createStore, type StoreApi } from "zustand/vanilla";
+import { isZero } from "./format.ts";
+
+export type View = "accounts" | "positions" | "orders" | "holdings";
+export type Connection = "connecting" | "open" | "closed";
+
+export interface AccountData {
+	/** Key `${scope}|${asset}`. */
+	balances: Record<string, Balance>;
+	/** Key `${instrumentId}|${positionSide}`. */
+	positions: Record<string, Position>;
+	/** Key `${instrumentId}|${venueOrderId}`. */
+	orders: Record<string, Order>;
+	fetchedAt: number;
+}
+
+export interface DeckState {
+	connection: Connection;
+	/** `null` until the first snapshot. */
+	accounts: AccountSummary[] | null;
+	instruments: Record<string, Instrument>;
+	/** Absent: no snapshot for that account yet. */
+	data: Record<string, AccountData>;
+	prices: Record<string, PriceUpdate>;
+	/** The phone layout's visible section. */
+	view: View;
+	setConnection(c: Connection): void;
+	setView(v: View): void;
+	apply(m: ServerMessage): void;
+}
+
+/** Statuses that take an order off the open-orders list. */
+const TERMINAL: Record<OrderStatus, boolean> = {
+	new: false,
+	partially_filled: false,
+	triggered: false,
+	filled: true,
+	canceled: true,
+	rejected: true,
+	expired: true,
+};
+
+/** The rows with `key` set to `row`, or removed; `rows` itself when nothing changes. */
+function put<R extends Record<string, unknown>>(
+	rows: R,
+	key: string,
+	row: R[string],
+	remove: boolean,
+): R {
+	if (!remove) return { ...rows, [key]: row };
+	if (!(key in rows)) return rows;
+	const next = { ...rows };
+	delete next[key];
+	return next;
+}
+
+function dataOf(s: AccountSnapshot): AccountData {
+	return {
+		balances: Object.fromEntries(
+			s.balances.map((b) => [`${b.scope}|${b.asset}`, b]),
+		),
+		positions: Object.fromEntries(
+			s.positions.map((p) => [`${p.instrumentId}|${p.positionSide}`, p]),
+		),
+		orders: Object.fromEntries(
+			s.openOrders.map((o) => [`${o.instrumentId}|${o.venueOrderId}`, o]),
+		),
+		fetchedAt: s.fetchedAt,
+	};
+}
+
+function reduce(
+	s: DeckState,
+	m: ServerMessage,
+): DeckState | Partial<DeckState> {
+	/** Replaces one account's rows of one kind; a no-op without its data. */
+	function patch<K extends "balances" | "positions" | "orders">(
+		accountId: string,
+		kind: K,
+		key: string,
+		row: AccountData[K][string],
+		remove: boolean,
+	): DeckState | Partial<DeckState> {
+		const d = s.data[accountId];
+		if (d === undefined) return s;
+		const rows = put(d[kind], key, row, remove);
+		if (rows === d[kind]) return s;
+		return { data: { ...s.data, [accountId]: { ...d, [kind]: rows } } };
+	}
+
+	switch (m.type) {
+		case "snapshot": {
+			const instruments = { ...s.instruments };
+			for (const i of m.state.instruments) instruments[i.id] = i;
+			return {
+				accounts: m.state.accounts,
+				instruments,
+				data: Object.fromEntries(
+					m.state.snapshots.map((snap) => [snap.accountId, dataOf(snap)]),
+				),
+			};
+		}
+		case "balance": {
+			const b = m.balance;
+			return patch(
+				b.accountId,
+				"balances",
+				`${b.scope}|${b.asset}`,
+				b,
+				isZero(b.total),
+			);
+		}
+		case "position": {
+			const p = m.position;
+			return patch(
+				p.accountId,
+				"positions",
+				`${p.instrumentId}|${p.positionSide}`,
+				p,
+				isZero(p.size),
+			);
+		}
+		case "order": {
+			const o = m.order;
+			return patch(
+				o.accountId,
+				"orders",
+				`${o.instrumentId}|${o.venueOrderId}`,
+				o,
+				TERMINAL[o.status],
+			);
+		}
+		case "price": {
+			const current = s.prices[m.instrumentId];
+			if (current !== undefined && m.ts < current.ts) return s;
+			const { instrumentId, price, kind, ts } = m;
+			return {
+				prices: {
+					...s.prices,
+					[instrumentId]: { instrumentId, price, kind, ts },
+				},
+			};
+		}
+		case "account_status": {
+			if (s.accounts === null) return s;
+			const i = s.accounts.findIndex((a) => a.id === m.accountId);
+			const account = s.accounts[i];
+			if (account === undefined || account.status === m.status) return s;
+			const accounts = [...s.accounts];
+			accounts[i] = { ...account, status: m.status };
+			return { accounts };
+		}
+		case "fill":
+			// No fills view in M1.
+			return s;
+	}
+}
+
+export function createDeckStore(): StoreApi<DeckState> {
+	return createStore<DeckState>()((set) => ({
+		connection: "connecting",
+		accounts: null,
+		instruments: {},
+		data: {},
+		prices: {},
+		view: "positions",
+		setConnection: (connection) =>
+			set((s) => (s.connection === connection ? s : { connection })),
+		setView: (view) => set((s) => (s.view === view ? s : { view })),
+		apply: (m) => set((s) => reduce(s, m)),
+	}));
+}
+
+export const deck = createDeckStore();
+
+/**
+ * Selects from the app's store. A selector returns stored references only
+ * (`s.data[id]`, `s.prices[id]`); derive anything else with `useMemo`, since a
+ * fresh object on every call makes React re-render forever.
+ */
+export function useDeck<T>(selector: (s: DeckState) => T): T {
+	return useStore(deck, selector);
+}
