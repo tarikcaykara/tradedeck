@@ -574,3 +574,36 @@ port 8790 being free. Every message must match the protocol before it reaches th
 - An invalid message is a bug that shows in the log while the UI keeps its last valid state.
 - A failed `loadInstruments` leaves spot holdings without a price until the server restarts;
   positions and orders still get theirs.
+
+## 2026-12-04 — Web: design CSS as the component layer, shadcn deferred to M2, Playwright journeys on a fake venue
+
+**Context:** M1 issue 11 (#12) adds the first web UI from the approved Claude Design handoff
+("Position Stack", `design/handoff/`). The handoff is plain CSS on design tokens, not utility
+classes. M1 is read-only and needs no Radix primitive: Radix Tabs unmounts inactive panels, while
+the design shows every section at 768 px and wider and switches them with tabs only on a phone.
+Architecture §11 left the end-to-end tool to #12. The handoff's 1440 orders table clipped its
+trigger column and ellipsized prices.
+
+**Decision:**
+- The handoff's M1 components are Tailwind v4's `@layer components` (`apps/web/src/styles/`), and
+  its tokens are `@theme static` with Tailwind's default colours, fonts, type, radii, shadows,
+  leading, tracking and easings reset. JSX uses the design's class names; utilities are only glue
+  (`sr-only`, `w-full`). The order ticket, drawer, dialog and form controls are ported with M2.
+- shadcn/ui arrives in M2 with the order confirmation dialog.
+- Playwright (`@playwright/test`, Chromium) drives the built app against
+  `apps/server/e2e/harness.ts`: the real store, sessions and app of `apps/server`, Binance
+  adapters replaying the Demo recordings, a local `Bun.serve` venue for every stream with control
+  routes that cut and restore an account's private streams, and timers scaled to a tenth. The
+  harness lives in `apps/server`, where its imports resolve, so `apps/web` still depends on core
+  alone. CI runs the journeys after the unit tests.
+- The orders and holdings tables use automatic table layout with the column widths as minimums,
+  so a column grows to fit its value and no decimal is ever cut. A ticking holding value may
+  shift its column by a character's width; a cut decimal would be worse.
+
+**Consequences:**
+- The gate installs Chromium and builds the web app: a slower CI run. Journeys stay few and cover
+  user flows only.
+- A journey never reaches a venue or the keychain (hard rule 9): the harness's live account has
+  no credential and stays `down`.
+- On a narrow screen the orders and holdings tables scroll sideways inside their section; the page
+  itself never does.

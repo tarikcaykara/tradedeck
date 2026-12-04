@@ -4,6 +4,9 @@
 	"private": true,
 	"type": "module",
 	"description": "Credentials, venue sessions, state store and API on loopback.",
+	"scripts": {
+		"dev": "bun src/index.ts"
+	},
 	"dependencies": {
 		"@hono/bun": "^1.0.1",
 		"@tradedeck/adapter": "workspace:*",

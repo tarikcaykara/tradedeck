@@ -40,9 +40,9 @@ as GitHub issue dependencies ("blocked by"); #39 and #38 are ordering choices, n
 - #14 next: it needs only #8 and #10, reuses the CLI pieces #10 adds (`SecretStore`,
   `verifyCredential()`, account rows), and gives a one-line-per-check report on keychain, clock
   and stream problems before server work begins.
-- #39 (`bun audit` in CI) before #11: #11 and #12 bring Hono, React, Vite, Tailwind and shadcn
-  with hundreds of transitive packages, and GitHub's dependency graph does not read `bun.lock`,
-  so the audit gate has to exist before they land.
+- #39 (`bun audit` in CI) before #11: #11 and #12 bring Hono, React, Vite and Tailwind (shadcn
+  from M2) with hundreds of transitive packages, and GitHub's dependency graph does not read
+  `bun.lock`, so the audit gate has to exist before they land.
 - #38 (core schema value constraints) before #11: the server and the web app are the first
   consumers of core's protocol schemas, so the constraints are tightened before they exist.
 - #9 before #11, #11 before #12: hard dependencies.

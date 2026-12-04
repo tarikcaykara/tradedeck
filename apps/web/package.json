@@ -4,7 +4,24 @@
 	"private": true,
 	"type": "module",
 	"description": "React UI; talks only to apps/server.",
+	"scripts": {
+		"dev": "vite",
+		"build": "vite build",
+		"e2e": "vite build && playwright test"
+	},
 	"dependencies": {
-		"@tradedeck/core": "workspace:*"
+		"@tradedeck/core": "workspace:*",
+		"react": "^19.3.1",
+		"react-dom": "^19.3.1",
+		"zustand": "^5.1.0"
+	},
+	"devDependencies": {
+		"@playwright/test": "^1.65.1",
+		"@tailwindcss/vite": "^4.3.5",
+		"@types/react": "^19.3.3",
+		"@types/react-dom": "^19.3.0",
+		"@vitejs/plugin-react": "^6.3.0",
+		"tailwindcss": "^4.3.5",
+		"vite": "^8.4.0"
 	}
 }

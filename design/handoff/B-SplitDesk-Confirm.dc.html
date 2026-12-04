@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>tradedeck — Split Desk, confirmation</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Roboto+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+
+.root{font-family:Inter,system-ui,sans-serif;color:#16181B;background:#EEEEEA;font-size:13px;line-height:1.35;width:100%;min-height:100%;box-sizing:border-box;font-feature-settings:"tnum" 1}
+.num,.mono{font-family:'Roboto Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:12.5px}
+.na{color:#5E636B;font-family:'Roboto Mono',monospace}
+.muted{color:#5E636B}
+.tag{display:inline-flex;align-items:center;font:700 10.5px/1 Inter,sans-serif;letter-spacing:.08em;padding:4px 6px;border-radius:2px;white-space:nowrap}
+.tag-live{background:#16181B;color:#FFFFFF}
+.tag-demo{border:1.5px dashed #16181B;color:#16181B;padding:2.5px 5px;background:#FFFFFF}
+.tag-sub{font-weight:600}
+.st{display:inline-flex;gap:5px;align-items:center;font:600 12px/1 Inter,sans-serif;white-space:nowrap}
+.st-live{color:#127A3A}.st-connecting{color:#1F5FD1}.st-resyncing{color:#9A5200}.st-down{color:#B42318}
+.stale{display:inline-block;font:700 9.5px/1 Inter,sans-serif;letter-spacing:.08em;color:#7A4100;background:#FCEBD2;border:1px solid #E0B57A;padding:2px 4px;border-radius:2px;margin-left:6px;vertical-align:1px}
+.side{font:700 11px/1 Inter,sans-serif;letter-spacing:.04em;padding:4px 6px;border-radius:2px;white-space:nowrap}
+.side-long{color:#1F5FD1;background:#E6EEFC}.side-short{color:#B3400C;background:#FCEBE2}
+.pos{color:#1F5FD1}.neg{color:#B3400C}
+.band{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:6px 6px 0 0}
+.band-live{background:#16181B;color:#FFFFFF;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 8px,transparent 8px 16px)}
+.band-demo{background:#FFFFFF;border:2px dashed #16181B;border-bottom:0}
+.band h2{margin:0;font-size:13px;font-weight:700;letter-spacing:.08em}
+.col{display:flex;flex-direction:column;min-width:0}
+.col-body{display:flex;flex-direction:column;gap:12px;padding:12px;border-radius:0 0 6px 6px}
+.col-live .col-body{background:#E2E2DD;border:2px solid #16181B;border-top:0}
+.col-demo .col-body{background:#F7F7F4;border:2px dashed #16181B;border-top:0}
+.card{background:#FFFFFF;border:1px solid #DEDED8;border-radius:6px}
+.card-h{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #E7E7E2;flex-wrap:wrap}
+.card-h h3{margin:0;font-size:13px;font-weight:600}
+.sub{font:600 10.5px/1 Inter,sans-serif;letter-spacing:.08em;color:#5E636B;padding:10px 12px 6px;text-transform:uppercase}
+.row{padding:8px 12px;border-top:1px solid #EFEFEA;display:flex;flex-direction:column;gap:6px}
+.row.stale-row{background:#FFF8EE}
+.l1{display:flex;align-items:center;gap:6px 8px;min-width:0;flex-wrap:wrap}
+.l2{display:grid;gap:4px 14px}
+.kvc{display:flex;flex-direction:column;gap:1px;min-width:0}
+.kvc .k{font-size:10.5px;color:#5E636B}
+.btn{font:500 12px/1 Inter,sans-serif;color:#16181B;background:#FFFFFF;border:1px solid #C9C9C2;border-radius:4px;height:26px;padding:0 9px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#F2F2EE}
+.btn:disabled{color:#8A8E95;background:#F2F2EE;border-color:#DEDED8;cursor:not-allowed}
+.btn-pri{background:#16181B;color:#FFFFFF;border-color:#16181B;font-weight:600}
+.btn-dng{color:#B3400C;border-color:#E8B9A2}
+.in{height:34px;width:100%;box-sizing:border-box;background:#FFFFFF;border:1px solid #C9C9C2;color:#16181B;border-radius:4px;padding:0 10px;font:13px 'Roboto Mono',monospace}
+.in::placeholder{color:#8A8E95}
+.lbl{display:block;font-size:11px;color:#5E636B;margin-bottom:4px;font-weight:500}
+.seg{display:flex;border:1px solid #C9C9C2;border-radius:4px;overflow:hidden;background:#FFFFFF}
+.seg button{flex:1;height:32px;background:#FFFFFF;color:#5E636B;border:0;border-right:1px solid #C9C9C2;font:500 12px Inter,sans-serif;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button.on{background:#16181B;color:#FFFFFF}
+.seg button.buy.on{background:#1F5FD1;color:#FFFFFF}
+.seg button.sell.on{background:#B3400C;color:#FFFFFF}
+.kv{display:flex;justify-content:space-between;gap:8px;padding:3px 0}
+table.h{width:100%;border-collapse:collapse;table-layout:fixed}
+.h th{font-size:10.5px;font-weight:500;color:#5E636B;text-align:left;padding:6px 12px;border-top:1px solid #EFEFEA}
+.h td{padding:0 12px;height:28px;border-top:1px solid #EFEFEA;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h .r{text-align:right}
+.h tr.stale-row td{background:#FFF8EE}
+
+</style>
+</helmet>
+<div class="root" style="display:flex;gap:40px;padding:40px;box-sizing:border-box;background:#EEEEEA;min-height:100%">
+<div style="flex:1 1 0;display:flex;flex-direction:column;gap:10px;min-width:0">
+<span class="muted" style="font-size:12px">Desktop and tablet: centred dialog over a dimmed dashboard</span>
+<div style="flex:1;display:flex;align-items:center;justify-content:center;background:rgba(22,24,27,.5);border-radius:10px;padding:24px"><div role="dialog" aria-modal="true" aria-labelledby="cf-460" style="width:460px;box-sizing:border-box;background:#FFFFFF;border:1px solid #DEDED8;border-radius:10px;padding:18px 20px">
+
+<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="tag tag-demo">DEMO</span><span style="font-weight:600;font-size:12.5px">binance-demo (oneway mode)</span><span class="st st-live"><span aria-hidden="true">●</span>live</span></div>
+<h2 id="cf-460" style="margin:10px 0 4px;font-size:18px;font-weight:600">Close 50% of ETHUSDT Perp short</h2>
+<div class="muted" style="font-size:12px;margin-bottom:8px">Binance · USDⓈ-M · One-way · <span class="num" style="font-size:12px">3×</span> Isolated</div>
+<div style="display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;padding:9px 0;border-top:1px solid #DEDED8"><span class="muted" style="font-size:12px">Side</span><div style="min-width:0"><span class="side side-long">BUY</span> <span style="font-size:12.5px">closes the <span class="side side-short">▼ SHORT</span> position</span></div></div><div style="display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;padding:9px 0;border-top:1px solid #DEDED8"><span class="muted" style="font-size:12px">Type</span><div style="min-width:0"><span>Market · reduce-only</span></div></div><div style="display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;padding:9px 0;border-top:1px solid #DEDED8"><span class="muted" style="font-size:12px">Quantity</span><div style="min-width:0"><span class="num" style="font-size:15px;font-weight:600">0.042</span> <span class="muted">ETH</span><div class="muted" style="font-size:11px;margin-top:2px">50% of <span class="num" style="font-size:11px">0.085</span> = <span class="num" style="font-size:11px">0.0425</span>, rounded down to step <span class="num" style="font-size:11px">0.001</span></div></div></div><div style="display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;padding:9px 0;border-top:1px solid #DEDED8"><span class="muted" style="font-size:12px">Est. notional</span><div style="min-width:0"><span class="num" style="font-size:15px;font-weight:600">≈ 97.98096139314</span> <span class="muted">USDT</span><div class="muted" style="font-size:11px;margin-top:2px"><span class="num" style="font-size:11px">0.042</span> × mark <span class="num" style="font-size:11px">2332.88003317</span></div></div></div><div style="display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;padding:9px 0;border-top:1px solid #DEDED8"><span class="muted" style="font-size:12px">Est. fee</span><div style="min-width:0"><span class="na">—</span><div class="muted" style="font-size:11px;margin-top:2px">Commission rate not loaded yet</div></div></div>
+<div style="display:flex;gap:8px;align-items:flex-start;padding:10px 12px;margin-top:6px;border:1px dashed #16181B;border-radius:6px;font-size:12px"><span class="tag tag-demo">DEMO</span><span>Goes to a Demo account. Mark moves every second, so the fill price can differ.</span></div>
+<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" type="button" style="height:38px">Cancel</button><button class="btn btn-pri" type="button" style="height:38px;font-size:13px">Confirm BUY 0.042 ETHUSDT</button></div>
+</div></div>
+</div>
+<div style="flex:0 0 390px;display:flex;flex-direction:column;gap:10px">
+<span class="muted" style="font-size:12px">Phone: bottom sheet, thumb-reach buttons</span>
+<div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;background:rgba(22,24,27,.5);border-radius:10px;overflow:hidden"><div role="dialog" aria-modal="true" aria-labelledby="cf-390" style="width:390px;box-sizing:border-box;background:#FFFFFF;border:1px solid #DEDED8;border-radius:14px 14px 0 0;padding:12px 16px 18px">
+<div style="width:40px;height:4px;border-radius:2px;background:#DEDED8;margin:0 auto 10px"></div>
+<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="tag tag-demo">DEMO</span><span style="font-weight:600;font-size:12.5px">binance-demo (oneway mode)</span><span class="st st-live"><span aria-hidden="true">●</span>live</span></div>
+<h2 id="cf-390" style="margin:10px 0 4px;font-size:18px;font-weight:600">Close 50% of ETHUSDT Perp short</h2>
+<div class="muted" style="font-size:12px;margin-bottom:8px">Binance · USDⓈ-M · One-way · <span class="num" style="font-size:12px">3×</span> Isolated</div>
+<div style="display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;padding:9px 0;border-top:1px solid #DEDED8"><span class="muted" style="font-size:12px">Side</span><div style="min-width:0"><span class="side side-long">BUY</span> <span style="font-size:12.5px">closes the <span class="side side-short">▼ SHORT</span> position</span></div></div><div style="display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;padding:9px 0;border-top:1px solid #DEDED8"><span class="muted" style="font-size:12px">Type</span><div style="min-width:0"><span>Market · reduce-only</span></div></div><div style="display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;padding:9px 0;border-top:1px solid #DEDED8"><span class="muted" style="font-size:12px">Quantity</span><div style="min-width:0"><span class="num" style="font-size:15px;font-weight:600">0.042</span> <span class="muted">ETH</span><div class="muted" style="font-size:11px;margin-top:2px">50% of <span class="num" style="font-size:11px">0.085</span> = <span class="num" style="font-size:11px">0.0425</span>, rounded down to step <span class="num" style="font-size:11px">0.001</span></div></div></div><div style="display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;padding:9px 0;border-top:1px solid #DEDED8"><span class="muted" style="font-size:12px">Est. notional</span><div style="min-width:0"><span class="num" style="font-size:15px;font-weight:600">≈ 97.98096139314</span> <span class="muted">USDT</span><div class="muted" style="font-size:11px;margin-top:2px"><span class="num" style="font-size:11px">0.042</span> × mark <span class="num" style="font-size:11px">2332.88003317</span></div></div></div><div style="display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;padding:9px 0;border-top:1px solid #DEDED8"><span class="muted" style="font-size:12px">Est. fee</span><div style="min-width:0"><span class="na">—</span><div class="muted" style="font-size:11px;margin-top:2px">Commission rate not loaded yet</div></div></div>
+<div style="display:flex;gap:8px;align-items:flex-start;padding:10px 12px;margin-top:6px;border:1px dashed #16181B;border-radius:6px;font-size:12px"><span class="tag tag-demo">DEMO</span><span>Goes to a Demo account. Mark moves every second, so the fill price can differ.</span></div>
+<div style="display:flex;flex-direction:column-reverse;gap:8px;margin-top:14px"><button class="btn" type="button" style="height:48px">Cancel</button><button class="btn btn-pri" type="button" style="height:48px;font-size:14px">Confirm BUY 0.042 ETHUSDT</button></div>
+</div></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1000, "height": 760}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
