@@ -23,6 +23,28 @@ async function noSideScroll(page: Page): Promise<void> {
 	expect(scrollWidth).toBeLessThanOrEqual(innerWidth);
 }
 
+/** The text of every cell of the table that is cut off. */
+function clippedCells(page: Page, table: string): Promise<string[]> {
+	return page
+		.locator(`${table} td`)
+		.evaluateAll((cells) =>
+			cells
+				.filter((td) => td.scrollWidth > td.clientWidth)
+				.map((td) => td.textContent ?? ""),
+		);
+}
+
+/** Waits until the one-way BTC holding has its value from the spot price. */
+async function btcValued(page: Page): Promise<void> {
+	await expect(
+		page
+			.locator('.dt--holdings .dt-row[data-account="e2e-oneway"]')
+			.first()
+			.locator("td")
+			.nth(2),
+	).not.toContainText("—");
+}
+
 async function openDesktop(page: Page): Promise<void> {
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await page.goto("/");
@@ -183,11 +205,14 @@ for (const [width, height] of [
 		await expect(page.locator(".sec--orders")).toBeVisible();
 		await expect(page.locator(".sec--positions")).toBeHidden();
 		await noSideScroll(page);
+		expect(await clippedCells(page, ".dt--orders")).toEqual([]);
 
 		await tab("Holdings").click();
 		await expect(page.locator(".sec--holdings")).toBeVisible();
 		await expect(page.locator(".sec--orders")).toBeHidden();
+		await btcValued(page);
 		await noSideScroll(page);
+		expect(await clippedCells(page, ".dt--holdings")).toEqual([]);
 
 		await tab("Accounts").click();
 		await expect(page.locator("main")).toBeHidden();
@@ -198,7 +223,7 @@ for (const [width, height] of [
 	});
 }
 
-test("D: open orders show in full at 1440", async ({ page }) => {
+test("D: open orders and holdings show in full at 1440", async ({ page }) => {
 	await openDesktop(page);
 	const scroller = page.locator(".sec--orders .scroll-x");
 	await expect(
@@ -207,14 +232,9 @@ test("D: open orders show in full at 1440", async ({ page }) => {
 	expect(
 		await scroller.evaluate((el) => el.scrollWidth <= el.clientWidth),
 	).toBe(true);
-	const clipped = await page
-		.locator(".dt--orders td")
-		.evaluateAll((cells) =>
-			cells
-				.filter((td) => td.scrollWidth > td.clientWidth)
-				.map((td) => td.textContent),
-		);
-	expect(clipped).toEqual([]);
+	expect(await clippedCells(page, ".dt--orders")).toEqual([]);
+	await btcValued(page);
+	expect(await clippedCells(page, ".dt--holdings")).toEqual([]);
 	const trigger = await page
 		.locator(".dt--orders th", { hasText: "Trigger" })
 		.boundingBox();

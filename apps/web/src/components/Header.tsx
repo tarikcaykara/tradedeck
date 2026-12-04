@@ -9,7 +9,7 @@ export function Header() {
 	const [first, ...more] = useMemo(() => spotTicker(prices), [prices]);
 	return (
 		<header className="app__header">
-			<span className="brand">tradedeck</span>
+			<h1 className="brand">tradedeck</h1>
 			<span className="cap app__host">{window.location.hostname}</span>
 			{first !== undefined && (
 				<div className="ticker">

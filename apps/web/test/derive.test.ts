@@ -147,12 +147,11 @@ describe("holdings", () => {
 	}
 
 	test("spot balances only, by asset", () => {
-		const futures = balance("USDT", "4999.84383765", { scope: "derivs" });
 		const d = data([
 			balance("USDT", "4990.3673408"),
 			balance("BTC", "0.00011988"),
 			balance("USDC", "5000"),
-			futures,
+			balance("USDT", "4999.84383765", { scope: "derivs" }),
 		]);
 		expect(spotBalances(d).map((b) => b.asset)).toEqual([
 			"BTC",
@@ -160,6 +159,10 @@ describe("holdings", () => {
 			"USDT",
 		]);
 		expect(futuresUsdt(d)).toBe("4999.84383765");
+	});
+
+	test("a futures wallet without a USDT row holds 0, not a missing value", () => {
+		expect(futuresUsdt(data([balance("USDT", "10")]))).toBe("0");
 	});
 
 	test("values USDT at its total and other assets at their spot last", () => {

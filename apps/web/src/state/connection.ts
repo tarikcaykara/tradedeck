@@ -1,8 +1,10 @@
 /**
  * The `/ws` connection (docs/architecture.md §7): every message is parsed
  * with the core protocol schema before it reaches the store; one that fails
- * is logged and dropped. A closed socket reconnects with a doubling delay up
- * to 10 s, and the server's snapshot on connect replaces the state.
+ * is logged and dropped. The connection counts as open once the snapshot
+ * the server sends on connect has replaced the state, so old rows never
+ * pass as current. A closed socket reconnects with a doubling delay up to
+ * 10 s.
  */
 import { ServerMessageSchema } from "@tradedeck/core";
 import type { StoreApi } from "zustand/vanilla";
@@ -46,6 +48,7 @@ export function connectDeck(opts: {
 		const parsed = ServerMessageSchema.safeParse(json);
 		if (parsed.success) {
 			apply(parsed.data);
+			if (parsed.data.type === "snapshot") setConnection("open");
 			return;
 		}
 		const issue = parsed.error.issues[0];
@@ -61,7 +64,6 @@ export function connectDeck(opts: {
 		socket = ws;
 		ws.addEventListener("open", () => {
 			attempt = 0;
-			setConnection("open");
 		});
 		ws.addEventListener("message", onMessage);
 		ws.addEventListener("close", () => {

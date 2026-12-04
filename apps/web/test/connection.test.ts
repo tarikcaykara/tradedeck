@@ -45,10 +45,35 @@ function setup() {
 }
 
 describe("connectDeck", () => {
-	test("open sets the connection open", () => {
+	const SNAPSHOT = JSON.stringify({
+		type: "snapshot",
+		state: {
+			accounts: [ONEWAY],
+			instruments: [],
+			snapshots: [snapshot(ONEWAY.id)],
+		},
+	});
+
+	test("the first snapshot is applied and opens the connection", () => {
 		const { store, socket } = setup();
 		expect(store.getState().connection).toBe("connecting");
 		socket().emit("open");
+		expect(store.getState().connection).toBe("connecting");
+		socket().emit("message", { data: SNAPSHOT });
+		expect(store.getState().connection).toBe("open");
+		expect(store.getState().accounts).toEqual([ONEWAY]);
+		expect(store.getState().data[ONEWAY.id]).toBeDefined();
+	});
+
+	test("after a drop, old rows stay stale until the new snapshot lands", () => {
+		const { store, timers, socket } = setup();
+		socket().emit("open");
+		socket().emit("message", { data: SNAPSHOT });
+		socket().emit("close");
+		timers[0]?.fn();
+		socket().emit("open");
+		expect(store.getState().connection).toBe("closed");
+		socket().emit("message", { data: SNAPSHOT });
 		expect(store.getState().connection).toBe("open");
 	});
 
@@ -66,23 +91,6 @@ describe("connectDeck", () => {
 		expect(logs[1]).toStartWith(
 			"dropped an invalid server message: balance.accountId",
 		);
-	});
-
-	test("a valid snapshot is applied", () => {
-		const { store, socket } = setup();
-		socket().emit("open");
-		socket().emit("message", {
-			data: JSON.stringify({
-				type: "snapshot",
-				state: {
-					accounts: [ONEWAY],
-					instruments: [],
-					snapshots: [snapshot(ONEWAY.id)],
-				},
-			}),
-		});
-		expect(store.getState().accounts).toEqual([ONEWAY]);
-		expect(store.getState().data[ONEWAY.id]).toBeDefined();
 	});
 
 	test("close reconnects with a doubling delay, reset by an open", () => {

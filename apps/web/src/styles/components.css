@@ -338,11 +338,12 @@
 		}
 	}
 
-	/* data table */
+	/* data table. Auto layout: a column grows to fit its widest value, so no
+	   decimal is ever cut; column widths and min-widths are minimums. */
 	.dt {
 		width: 100%;
 		border-collapse: collapse;
-		table-layout: fixed;
+		table-layout: auto;
 	}
 	.dt th {
 		font-size: var(--text-xs);
@@ -373,10 +374,7 @@
 	.dt-row:hover td {
 		background: var(--color-surface);
 	}
-	/* Auto layout: a column grows to fit its widest value, so no decimal is
-	   ever cut. The holdings table stays fixed; its Value column ticks. */
 	.dt--orders {
-		table-layout: auto;
 		min-width: var(--size-table-orders);
 	}
 	.dt--holdings {

@@ -26,9 +26,11 @@ const COLUMNS: readonly (Column & { col: string })[] = [
 export function Orders(props: { accounts: readonly AccountSummary[] }) {
 	return (
 		<section className="sec sec--orders">
-			<h2 className="eyebrow">Other open orders</h2>
+			<h2 className="eyebrow" id="orders-title">
+				Other open orders
+			</h2>
 			<div className="scroll-x">
-				<table className="dt dt--orders">
+				<table className="dt dt--orders" aria-labelledby="orders-title">
 					<colgroup>
 						{COLUMNS.map((c) => (
 							<col key={c.col} className={c.col} />

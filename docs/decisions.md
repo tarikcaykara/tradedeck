@@ -596,8 +596,9 @@ trigger column and ellipsized prices.
   routes that cut and restore an account's private streams, and timers scaled to a tenth. The
   harness lives in `apps/server`, where its imports resolve, so `apps/web` still depends on core
   alone. CI runs the journeys after the unit tests.
-- The orders table uses automatic table layout with the column widths as minimums, so a column
-  grows to fit its value and no decimal is ever cut; the holdings table keeps a fixed layout.
+- The orders and holdings tables use automatic table layout with the column widths as minimums,
+  so a column grows to fit its value and no decimal is ever cut. A ticking holding value may
+  shift its column by a character's width; a cut decimal would be worse.
 
 **Consequences:**
 - The gate installs Chromium and builds the web app: a slower CI run. Journeys stay few and cover

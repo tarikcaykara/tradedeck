@@ -416,7 +416,8 @@ venue: base URLs, the API-key header and the server-time endpoint come from the 
   alike (each carries `updatedAt`). A balance whose total is zero is removed. Fills are only
   forwarded; the ledger (M1 issue 12) stores them.
 - The UI shows per-account status and a "stale" badge on every row of an account that has data and
-  is not `live`, and on every row of every account while the browser has lost the server.
+  is not `live`, and on every row of every account with data while the browser has lost the
+  server.
 
 ## 7. Server ↔ UI protocol
 

@@ -139,9 +139,12 @@ export function holdingValue(
 	return last === undefined ? null : notional(total, last.price);
 }
 
-/** The futures wallet's USDT total, or `null` without one. */
-export function futuresUsdt(data: AccountData): string | null {
-	return data.balances["derivs|USDT"]?.total ?? null;
+/**
+ * The futures wallet's USDT total. The store removes a zero balance, so a
+ * snapshot without the row holds none: "0".
+ */
+export function futuresUsdt(data: AccountData): string {
+	return data.balances["derivs|USDT"]?.total ?? "0";
 }
 
 /** Every spot last price, by symbol; the header ticker. */

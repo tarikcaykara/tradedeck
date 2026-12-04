@@ -21,11 +21,13 @@ export function Holdings(props: { accounts: readonly AccountSummary[] }) {
 	return (
 		<section className="sec sec--holdings">
 			<div className="row">
-				<h2 className="eyebrow">Spot holdings</h2>
+				<h2 className="eyebrow" id="holdings-title">
+					Spot holdings
+				</h2>
 				<span className="cap">Value = total × spot last</span>
 			</div>
 			<div className="scroll-x">
-				<table className="dt dt--holdings">
+				<table className="dt dt--holdings" aria-labelledby="holdings-title">
 					<Head columns={COLUMNS} />
 					<tbody>
 						{props.accounts.map((a) => (
