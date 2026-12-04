@@ -29,6 +29,12 @@ jobs:
         run: bun run typecheck
       - name: Test
         run: bun test
+      # From apps/web, so bunx runs the locked Playwright and its browser revision.
+      - name: Install Playwright Chromium
+        working-directory: apps/web
+        run: bunx playwright install --with-deps chromium
+      - name: End-to-end journeys
+        run: bun run e2e
       # Last, so a registry outage or a new advisory never hides code results.
       - name: Dependency audit
         run: bun run audit
