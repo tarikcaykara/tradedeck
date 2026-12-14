@@ -1,5 +1,5 @@
 import { Fragment, useMemo } from "react";
-import { spotTicker } from "../state/derive.ts";
+import { headerTicker } from "../state/derive.ts";
 import { useDeck } from "../state/store.ts";
 import { Env } from "./bits.tsx";
 
@@ -7,11 +7,7 @@ export function Header() {
 	const prices = useDeck((s) => s.prices);
 	const connection = useDeck((s) => s.connection);
 	const hasAccounts = useDeck((s) => s.accounts !== null);
-	const { ticker, environment } = useMemo(() => {
-		const live = spotTicker(prices, "live");
-		if (live.length > 0) return { ticker: live, environment: "live" as const };
-		return { ticker: spotTicker(prices, "demo"), environment: "demo" as const };
-	}, [prices]);
+	const { ticker, environment } = useMemo(() => headerTicker(prices), [prices]);
 	const [first, ...more] = ticker;
 	return (
 		<header className="app__header">

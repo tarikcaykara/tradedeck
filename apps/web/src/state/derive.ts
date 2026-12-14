@@ -158,7 +158,19 @@ export const marketKey = (
 	instrumentId: InstrumentId,
 ): string => `${environment}|${instrumentId}`;
 
-/** One environment's spot last prices, by symbol; the header ticker. */
+/** The header ticker: live spot last prices when there are any, else Demo's. */
+export function headerTicker(
+	prices: Readonly<Record<string, EnvironmentPrice>>,
+): {
+	environment: Environment;
+	ticker: Array<{ symbol: string; price: string }>;
+} {
+	const live = spotTicker(prices, "live");
+	if (live.length > 0) return { environment: "live", ticker: live };
+	return { environment: "demo", ticker: spotTicker(prices, "demo") };
+}
+
+/** One environment's spot last prices, by symbol. */
 export function spotTicker(
 	prices: Readonly<Record<string, EnvironmentPrice>>,
 	environment: Environment,

@@ -199,7 +199,7 @@ interface AccountSnapshot {
   fetchedAt: number;
 }
 
-interface PriceUpdate {                     // subscribePrices callback and the `price` message
+interface PriceUpdate {                     // subscribePrices callback; the `price` message adds `environment`
   instrumentId: InstrumentId;
   price: string;
   kind: 'mark' | 'last';                    // futures mark, spot last

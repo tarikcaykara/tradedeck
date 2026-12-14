@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { Balance, PriceUpdate } from "@tradedeck/core";
 import {
 	futuresUsdt,
+	headerTicker,
 	holdingValue,
 	isStale,
 	liveMark,
@@ -182,6 +183,24 @@ describe("holdings", () => {
 		expect(spotTicker(prices, "demo")).toEqual([
 			{ symbol: "BTCUSDT", price: "80001.5" },
 		]);
+	});
+
+	test("headerTicker shows live prices when there are any, else Demo's", () => {
+		const live = price(BTC_SPOT.id, "81000", T0, "live");
+		const demo = price(BTC_SPOT.id, "80001.5", T0, "demo");
+		const keyed = (...ps: (typeof live)[]) =>
+			Object.fromEntries(
+				ps.map((p) => [marketKey(p.environment, p.instrumentId), p]),
+			);
+		expect(headerTicker(keyed(live, demo))).toEqual({
+			environment: "live",
+			ticker: [{ symbol: "BTCUSDT", price: "81000" }],
+		});
+		expect(headerTicker(keyed(demo))).toEqual({
+			environment: "demo",
+			ticker: [{ symbol: "BTCUSDT", price: "80001.5" }],
+		});
+		expect(headerTicker({})).toEqual({ environment: "demo", ticker: [] });
 	});
 
 	test("a live and a Demo holding of BTC resolve their own environment's price", () => {
