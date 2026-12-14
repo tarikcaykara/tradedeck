@@ -1,5 +1,5 @@
 import { mkdir, rm } from "node:fs/promises";
-import type { Fetch } from "@tradedeck/adapter";
+import type { Fetch, Params } from "@tradedeck/adapter";
 import {
 	BINANCE_HOSTS,
 	createBinanceHttp,
@@ -21,8 +21,16 @@ interface Exchange {
 	text: string;
 }
 
+/** Params for the endpoints that cannot be sent bare: one page of BTCUSDT trades. */
+const RECORD_PARAMS: Partial<Record<EndpointName, Params>> = {
+	// The adapter's first spot request for an empty ledger (fetchFills).
+	spotTrades: { symbol: "BTCUSDT", fromId: 0, limit: 1000 },
+	// No time range: Binance answers the last 7 days.
+	futuresTrades: { symbol: "BTCUSDT", limit: 1000 },
+};
+
 /**
- * Sends every endpoint of `ENDPOINTS` to Binance Demo through the adapter's
+ * Sends every endpoint of `ENDPOINTS` (trades with `RECORD_PARAMS`) to Binance Demo through the adapter's
  * own clients, then writes one scrubbed, trimmed recording per endpoint to
  * `<outDir>/<scenario>/`. Failed requests are recorded too (e.g. Demo's
  * `/sapi` 404). Returns one summary line per endpoint.
@@ -59,11 +67,13 @@ export async function recordScenario(opts: {
 		// The time endpoints are recorded when the clocks sync.
 		if (name === "spotTime" || name === "futuresTime") continue;
 		const endpoint = ENDPOINTS[name];
-		await http.request(endpoint, z.unknown()).catch((err: unknown) => {
-			opts.onWarn?.(
-				`${endpoint.path}: ${err instanceof Error ? err.message : "failed"}`,
-			);
-		});
+		await http
+			.request(endpoint, z.unknown(), RECORD_PARAMS[name])
+			.catch((err: unknown) => {
+				opts.onWarn?.(
+					`${endpoint.path}: ${err instanceof Error ? err.message : "failed"}`,
+				);
+			});
 	}
 
 	// The last exchange per endpoint wins: a -1021 retry records twice.
