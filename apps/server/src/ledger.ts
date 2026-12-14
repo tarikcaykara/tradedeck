@@ -113,7 +113,12 @@ export function createLedger(deps: {
 			}
 		},
 		onBalance(balance) {
-			if (balance.scope === "spot") recompute(balance.asset);
+			if (balance.scope !== "spot") return;
+			// A running sync recomputes when it lands. Recomputing now, against a
+			// ledger without the fill that moved the balance, would flash "—".
+			const pair = pairOf(balance.asset);
+			if (pair !== null && running.has(pair.id)) return;
+			recompute(balance.asset);
 		},
 		onFill(fill) {
 			const pair = store.instrument(fill.instrumentId);

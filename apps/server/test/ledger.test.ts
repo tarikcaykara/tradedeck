@@ -164,6 +164,22 @@ describe("createLedger", () => {
 		expect(t.costs()).toEqual(["80000", null, "81666.67"]);
 	});
 
+	test("a balance change during the sync its fill started waits for that sync", async () => {
+		const t = setup();
+		t.ledger.onSnapshot(t.snap);
+		t.request(0).resolve([fill("1", "buy", "0.5", "80000", T0)]);
+		await flush();
+		// Binance sends the trade before the balance it moved.
+		t.ledger.onFill(fill("2", "buy", "0.1", "90000", T0 + 1));
+		const raised = balance("BTC", "0.6", T0 + 1);
+		t.store.applyBalance(raised);
+		t.ledger.onBalance(raised);
+		expect(t.costs()).toEqual(["80000"]);
+		t.request(1).resolve([fill("2", "buy", "0.1", "90000", T0 + 1)]);
+		await flush();
+		expect(t.costs()).toEqual(["80000", "81666.67"]);
+	});
+
 	test("only a spot USDT fill triggers a sync", () => {
 		const t = setup();
 		t.ledger.onFill(fill("1", "buy", "1", "80000", T0, BTC_PERP.id));
