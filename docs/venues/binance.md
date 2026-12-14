@@ -66,9 +66,9 @@ endpoint paths, weights and doc links only — tradedeck does not depend on it).
   self-generated Ed25519 key on binance.com with only Enable Reading passed `keys add` (read yes;
   spot trading, futures trading, withdrawals, transfers and IP restriction no). With it, `doctor`
   opened both user-data streams, and the server loaded live instruments (spot
-  `exchangeInfo?symbolStatus=TRADING`, futures `exchangeInfo`, the signed `leverageBracket`), took
-  the snapshot, read `myTrades` and stayed `live`. A Demo key sent to the live host answers
-  `400 -2008` ("Invalid Api-Key ID.").
+  `exchangeInfo?symbolStatus=TRADING`, futures `exchangeInfo`, the signed `leverageBracket`; no
+  `instruments:` error in its log), took the snapshot, read `myTrades` and stayed `live`. A Demo
+  key sent to the live host answers `400 -2008` ("Invalid Api-Key ID.").
 - **Transfer permissions are refused (decided 2026-11-01, #10):** `keys add` refuses a key with
   `enableInternalTransfer` (master ↔ sub-account) or `permitsUniversalTransfer` like one with
   withdrawals, and a missing flag counts as granted (`canTransfer`, `docs/architecture.md` §5;

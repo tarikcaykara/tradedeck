@@ -56,16 +56,20 @@ without a refresh; cutting the network shows `down` plus stale badges and recove
 resync.
 
 **Smoke run (2026-12-14):** every item above passed with `binance-live` (Reading only) and
-`binance-demo`:
+`binance-demo`, but the USDT values are affected by #64 below. Lags are measured on the
+dashboard's `/ws` against the venue timestamps; Demo's clock ran 0.28 s ahead of the local one,
+so each Demo lag is about 0.28 s longer than listed.
 - `doctor`: 14 of 14 checks.
-- Both accounts' spot balances showed a USDT value and an average cost where the ledger covered
-  the holding (live ETH, Demo BTC), "—" elsewhere.
-- A Demo 0.005 BTCUSDT long showed every position field and appeared 1.1 s after its venue time
-  (about 1.4 s with the 0.3 s clock offset); its close cleared it in 0.4 s.
-- A Demo limit order and a stop-market order showed with price and trigger 0.15 s after their
-  venue time, and left the list when cancelled.
-- With the network off, both accounts went `down` within 2 s and showed stale badges; when it
-  came back, each resynced to `live` with a fresh snapshot.
+- Both accounts' spot balances showed a USDT value, and an average cost where the ledger covered
+  the holding (live ETH 1477.19, Demo BTC 57422.95), "—" elsewhere.
+- A Demo 0.005 BTCUSDT long showed size, entry, mark, liquidation ("—", as on Binance), uPnL,
+  leverage and margin mode; it arrived 1.1 s after its venue time, and its close removed it 0.4 s
+  after.
+- A Demo limit order (price 45000) and stop-market order (trigger 49000) arrived 0.15 s after
+  their venue time and left the list when cancelled.
+- With the network off, both accounts went `resyncing` and then `down` within 1.5 s of the first
+  status change, and the owner saw stale badges; when it came back, each returned to `live` with a
+  fresh snapshot.
 
 The run also found that a live and a Demo account share price and instrument keys (#64); M1 closes
 once that is fixed.
