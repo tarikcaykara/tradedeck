@@ -1,7 +1,8 @@
 /**
  * The browser's copy of the server state, fed only by `/ws` messages
  * (docs/architecture.md §7). It mirrors the server store's row keys and
- * removal rules (`apps/server/src/store.ts`); the server already dropped
+ * removal rules (`apps/server/src/store.ts`), including that a removed spot
+ * balance drops its average cost without a message; the server already dropped
  * older events, so every delta here is applied as it arrives.
  *
  * Updates are immutable and touch only the changed account's `AccountData`,
@@ -11,6 +12,7 @@
 import type {
 	AccountSnapshot,
 	AccountSummary,
+	AverageCost,
 	Balance,
 	Instrument,
 	Order,
@@ -33,6 +35,8 @@ export interface AccountData {
 	positions: Record<string, Position>;
 	/** Key `${instrumentId}|${venueOrderId}`. */
 	orders: Record<string, Order>;
+	/** Key: spot asset; only holdings the fills ledger covers. */
+	averageCosts: Record<string, string>;
 	fetchedAt: number;
 }
 
@@ -66,17 +70,19 @@ const TERMINAL: Record<OrderStatus, boolean> = {
 function put<R extends Record<string, unknown>>(
 	rows: R,
 	key: string,
-	row: R[string],
-	remove: boolean,
+	row: R[string] | null,
 ): R {
-	if (!remove) return { ...rows, [key]: row };
+	if (row !== null) return { ...rows, [key]: row };
 	if (!(key in rows)) return rows;
 	const next = { ...rows };
 	delete next[key];
 	return next;
 }
 
-function dataOf(s: AccountSnapshot): AccountData {
+function dataOf(
+	s: AccountSnapshot,
+	costs: readonly AverageCost[],
+): AccountData {
 	return {
 		balances: Object.fromEntries(
 			s.balances.map((b) => [`${b.scope}|${b.asset}`, b]),
@@ -87,6 +93,11 @@ function dataOf(s: AccountSnapshot): AccountData {
 		orders: Object.fromEntries(
 			s.openOrders.map((o) => [`${o.instrumentId}|${o.venueOrderId}`, o]),
 		),
+		averageCosts: Object.fromEntries(
+			costs
+				.filter((c) => c.accountId === s.accountId)
+				.map((c) => [c.asset, c.averageCost]),
+		),
 		fetchedAt: s.fetchedAt,
 	};
 }
@@ -96,16 +107,17 @@ function reduce(
 	m: ServerMessage,
 ): DeckState | Partial<DeckState> {
 	/** Replaces one account's rows of one kind; a no-op without its data. */
-	function patch<K extends "balances" | "positions" | "orders">(
+	function patch<
+		K extends "balances" | "positions" | "orders" | "averageCosts",
+	>(
 		accountId: string,
 		kind: K,
 		key: string,
-		row: AccountData[K][string],
-		remove: boolean,
+		row: AccountData[K][string] | null,
 	): DeckState | Partial<DeckState> {
 		const d = s.data[accountId];
 		if (d === undefined) return s;
-		const rows = put(d[kind], key, row, remove);
+		const rows = put(d[kind], key, row);
 		if (rows === d[kind]) return s;
 		return { data: { ...s.data, [accountId]: { ...d, [kind]: rows } } };
 	}
@@ -118,19 +130,31 @@ function reduce(
 				accounts: m.state.accounts,
 				instruments,
 				data: Object.fromEntries(
-					m.state.snapshots.map((snap) => [snap.accountId, dataOf(snap)]),
+					m.state.snapshots.map((snap) => [
+						snap.accountId,
+						dataOf(snap, m.state.averageCosts),
+					]),
 				),
 			};
 		}
 		case "balance": {
 			const b = m.balance;
-			return patch(
-				b.accountId,
-				"balances",
+			const zero = isZero(b.total);
+			const d = s.data[b.accountId];
+			if (d === undefined) return s;
+			const balances = put(
+				d.balances,
 				`${b.scope}|${b.asset}`,
-				b,
-				isZero(b.total),
+				zero ? null : b,
 			);
+			const averageCosts =
+				zero && b.scope === "spot"
+					? put(d.averageCosts, b.asset, null)
+					: d.averageCosts;
+			if (balances === d.balances && averageCosts === d.averageCosts) return s;
+			return {
+				data: { ...s.data, [b.accountId]: { ...d, balances, averageCosts } },
+			};
 		}
 		case "position": {
 			const p = m.position;
@@ -138,8 +162,7 @@ function reduce(
 				p.accountId,
 				"positions",
 				`${p.instrumentId}|${p.positionSide}`,
-				p,
-				isZero(p.size),
+				isZero(p.size) ? null : p,
 			);
 		}
 		case "order": {
@@ -148,10 +171,11 @@ function reduce(
 				o.accountId,
 				"orders",
 				`${o.instrumentId}|${o.venueOrderId}`,
-				o,
-				TERMINAL[o.status],
+				TERMINAL[o.status] ? null : o,
 			);
 		}
+		case "average_cost":
+			return patch(m.accountId, "averageCosts", m.asset, m.averageCost);
 		case "price": {
 			const current = s.prices[m.instrumentId];
 			if (current !== undefined && m.ts < current.ts) return s;

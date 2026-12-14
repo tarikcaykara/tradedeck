@@ -142,6 +142,7 @@ describe("holdings", () => {
 			),
 			positions: {},
 			orders: {},
+			averageCosts: {},
 			fetchedAt: T0,
 		};
 	}

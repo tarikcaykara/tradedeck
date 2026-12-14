@@ -33,6 +33,10 @@ function setup() {
 					balances: [balance("USDT", "10", { accountId: HEDGE.id })],
 				}),
 			],
+			averageCosts: [
+				{ accountId: ONEWAY.id, asset: "BTC", averageCost: "80425.63" },
+				{ accountId: HEDGE.id, asset: "ETH", averageCost: "3000" },
+			],
 		},
 	});
 	return { store, apply, state: () => store.getState() };
@@ -51,6 +55,7 @@ describe("deck store", () => {
 				snapshots: [
 					snapshot(ONEWAY.id, { balances: [balance("BTC", "0.00011988")] }),
 				],
+				averageCosts: [],
 			},
 		});
 		const s = store.getState();
@@ -71,6 +76,7 @@ describe("deck store", () => {
 				accounts: [ONEWAY, HEDGE],
 				instruments: [],
 				snapshots: [snapshot(ONEWAY.id)],
+				averageCosts: [],
 			},
 		});
 		expect(Object.keys(state().data)).toEqual([ONEWAY.id]);
@@ -99,6 +105,54 @@ describe("deck store", () => {
 			`${BTC_SPOT.id}|1`,
 			`${BTC_SPOT.id}|2`,
 		]);
+	});
+
+	test("a snapshot's average costs land in their own account's data", () => {
+		const { state } = setup();
+		expect(state().data[ONEWAY.id]?.averageCosts).toEqual({ BTC: "80425.63" });
+		expect(state().data[HEDGE.id]?.averageCosts).toEqual({ ETH: "3000" });
+	});
+
+	test("average_cost upserts and null removes", () => {
+		const { apply, state } = setup();
+		apply({
+			type: "average_cost",
+			accountId: ONEWAY.id,
+			asset: "BTC",
+			averageCost: "81000",
+		});
+		expect(state().data[ONEWAY.id]?.averageCosts).toEqual({ BTC: "81000" });
+		apply({
+			type: "average_cost",
+			accountId: ONEWAY.id,
+			asset: "BTC",
+			averageCost: null,
+		});
+		expect(state().data[ONEWAY.id]?.averageCosts).toEqual({});
+	});
+
+	test("a zero spot balance removes its average cost, a zero derivs balance does not", () => {
+		const { apply, state } = setup();
+		apply({
+			type: "balance",
+			balance: balance("BTC", "0", { scope: "derivs" }),
+		});
+		expect(state().data[ONEWAY.id]?.averageCosts).toEqual({ BTC: "80425.63" });
+		apply({ type: "balance", balance: balance("BTC", "0") });
+		expect(state().data[ONEWAY.id]?.averageCosts).toEqual({});
+		expect(state().data[ONEWAY.id]?.balances).toEqual({});
+	});
+
+	test("average_cost for an account without data is ignored", () => {
+		const { apply, state } = setup();
+		const before = state();
+		apply({
+			type: "average_cost",
+			accountId: "acc-other",
+			asset: "BTC",
+			averageCost: "1",
+		});
+		expect(state()).toBe(before);
 	});
 
 	test("a delta for an account without data is ignored", () => {
