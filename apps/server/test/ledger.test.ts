@@ -180,6 +180,21 @@ describe("createLedger", () => {
 		expect(t.costs()).toEqual(["80000", "81666.67"]);
 	});
 
+	test("a balance change during a sync that fails is applied when it fails", async () => {
+		const t = setup();
+		t.ledger.onSnapshot(t.snap);
+		t.request(0).resolve([fill("1", "buy", "0.5", "80000", T0)]);
+		await flush();
+		t.ledger.onFill(fill("2", "buy", "0.2", "90000", T0 + 1));
+		const raised = balance("BTC", "0.7", T0 + 1);
+		t.store.applyBalance(raised);
+		t.ledger.onBalance(raised);
+		t.request(1).reject(new Error("down"));
+		await flush();
+		// The stored ledger (0.5) no longer covers 0.7.
+		expect(t.costs()).toEqual(["80000", null]);
+	});
+
 	test("only a spot USDT fill triggers a sync", () => {
 		const t = setup();
 		t.ledger.onFill(fill("1", "buy", "1", "80000", T0, BTC_PERP.id));

@@ -69,7 +69,8 @@ export function createLedger(deps: {
 	/**
 	 * Pulls the pair's fills after the newest stored one. Triggers that arrive
 	 * while it runs are coalesced into one more pass. A failure keeps the stored
-	 * ledger and waits for the next trigger.
+	 * ledger and waits for the next trigger. Either way the cost is recomputed:
+	 * balance changes during the sync waited for it.
 	 */
 	async function sync(pair: Instrument): Promise<void> {
 		const id = pair.id;
@@ -90,13 +91,13 @@ export function createLedger(deps: {
 					for (let i = 0; i < rows.length; i += PAGE) {
 						insertFills(db, rows.slice(i, i + PAGE));
 					}
-					recompute(pair.base);
 				} catch (e) {
 					if (stopped) return;
 					say(
 						`fills ${pair.symbol}: ${e instanceof Error ? e.message : String(e)}`,
 					);
 				}
+				recompute(pair.base);
 			} while (again.has(id) && !stopped);
 		} finally {
 			running.delete(id);
@@ -114,8 +115,9 @@ export function createLedger(deps: {
 		},
 		onBalance(balance) {
 			if (balance.scope !== "spot") return;
-			// A running sync recomputes when it lands. Recomputing now, against a
-			// ledger without the fill that moved the balance, would flash "—".
+			// A running sync recomputes when it ends, failed or not. Recomputing
+			// now, against a ledger without the fill that moved the balance, would
+			// flash "—".
 			const pair = pairOf(balance.asset);
 			if (pair !== null && running.has(pair.id)) return;
 			recompute(balance.asset);
