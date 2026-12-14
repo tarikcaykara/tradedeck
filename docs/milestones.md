@@ -55,6 +55,21 @@ open orders including conditional orders; a position opened in the Binance app a
 without a refresh; cutting the network shows `down` plus stale badges and recovers through a
 resync.
 
+**Smoke run (2026-12-14):** every item above passed with `binance-live` (Reading only) and
+`binance-demo`:
+- `doctor`: 14 of 14 checks.
+- Both accounts' spot balances showed a USDT value and an average cost where the ledger covered
+  the holding (live ETH, Demo BTC), "—" elsewhere.
+- A Demo 0.005 BTCUSDT long showed every position field and appeared 1.1 s after its venue time
+  (about 1.4 s with the 0.3 s clock offset); its close cleared it in 0.4 s.
+- A Demo limit order and a stop-market order showed with price and trigger 0.15 s after their
+  venue time, and left the list when cancelled.
+- With the network off, both accounts went `down` within 2 s and showed stale badges; when it
+  came back, each resynced to `live` with a fresh snapshot.
+
+The run also found that a live and a Demo account share price and instrument keys (#64); M1 closes
+once that is fixed.
+
 ## M2 — Trading on Binance Demo
 
 - OrderRouter + `order_intents` table (validate → persist intent → send → reconcile).

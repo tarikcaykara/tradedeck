@@ -62,6 +62,13 @@ endpoint paths, weights and doc links only — tradedeck does not depend on it).
   and futures read then answers `200`. An earlier attempt answered `400 -1022` ("Signature for this
   request is not valid.") on every signed read; the adapter's signatures verify against the
   process's own public key, so `[INFERENCE]` that key was registered from another keypair.
+- **A Reading-only live key is enough for M1 (verified 2026-12-14, M1 smoke run):** a
+  self-generated Ed25519 key on binance.com with only Enable Reading passed `keys add` (read yes;
+  spot trading, futures trading, withdrawals, transfers and IP restriction no). With it, `doctor`
+  opened both user-data streams, and the server loaded live instruments (spot
+  `exchangeInfo?symbolStatus=TRADING`, futures `exchangeInfo`, the signed `leverageBracket`), took
+  the snapshot, read `myTrades` and stayed `live`. A Demo key sent to the live host answers
+  `400 -2008` ("Invalid Api-Key ID.").
 - **Transfer permissions are refused (decided 2026-11-01, #10):** `keys add` refuses a key with
   `enableInternalTransfer` (master ↔ sub-account) or `permitsUniversalTransfer` like one with
   withdrawals, and a missing flag counts as granted (`canTransfer`, `docs/architecture.md` §5;
@@ -540,18 +547,12 @@ Carried from research; each item names where it gets settled.
   90 days; the 2021 validity-period announcement was marked no longer applicable on 2023-10-24
   (https://www.binance.com/en/support/announcement/detail/11e4c2f44e7a47b9b5fc0e479c0b256f).
   `doctor` (M1 issue 13) surfaces a failing credential either way.
-- **Key permission for user-data streams:** both subscriptions are `USER_STREAM` (spot WS API
-  "Subscribe to User Data Stream through signature subscription (USER_STREAM)", futures "Start
-  User Data Stream (USER_STREAM)"), and the spot docs say only `TRADE` needs a permission beyond a
-  new key's default ("By default, an API key cannot `TRADE`",
-  https://developers.binance.com/en/docs/products/spot/rest-api#endpoint-security-type), so
-  `[INFERENCE]` Reading alone opens both. Demo has not produced a Reading-only key to check it
-  with (Keys & permissions); with a trading-enabled key `subscribe()` reached `live` in 3.5 s
-  (2026-11-01). Settled by the first live Reading-only key (server, #11).
+- **Demo futures minimum notional:** on 2026-12-14 the demo.binance.com order form refused a
+  0.002 BTCUSDT `MARKET` buy (about 93 USDT) with "Order notional cannot be less than 180", while
+  Demo's `exchangeInfo` `MIN_NOTIONAL` for BTCUSDT says `50`; 0.005 (about 234 USDT) went through.
+  Whether the API enforces 180 or only the form does is settled by M2's first Demo order.
 - **`testnet.binancefuture.com`:** still referenced by the futures WS API doc and the SDK README;
   whether it accepts traffic is unknown. Not used — Demo is authoritative.
 - **Spot `REQUEST_WEIGHT` per minute:** read from `/api/v3/exchangeInfo` at runtime.
 - **Commission endpoint response fields** (spot and futures) — M2.
-- **`symbolStatus=TRADING` on live spot `exchangeInfo`:** documented and verified on Demo only;
-  live is never called from development.
 - **Removal date** of the deprecated spot REST listenKey endpoints — none announced.
