@@ -2,10 +2,12 @@ import type {
 	AccountSnapshot,
 	AccountSummary,
 	Balance,
+	Environment,
+	EnvironmentInstrument,
+	EnvironmentPrice,
 	Instrument,
 	Order,
 	Position,
-	PriceUpdate,
 } from "@tradedeck/core";
 
 // Dummy values in the shapes of the Demo recordings. Times are venue times in ms.
@@ -52,6 +54,14 @@ export const BTC_SPOT = instrument("spot", "BTC");
 export const BTC_PERP = instrument("linear", "BTC");
 export const ETH_PERP = instrument("linear", "ETH");
 export const INSTRUMENTS = [BTC_SPOT, BTC_PERP, ETH_PERP];
+
+/** Instruments as a snapshot lists them: tagged with their environment. */
+export function inEnvironment(
+	environment: Environment,
+	list: readonly Instrument[],
+): EnvironmentInstrument[] {
+	return list.map((instrument) => ({ environment, instrument }));
+}
 
 export function balance(
 	asset: string,
@@ -147,11 +157,13 @@ export function snapshot(
 }
 
 export function price(
-	instrumentId: PriceUpdate["instrumentId"],
+	instrumentId: EnvironmentPrice["instrumentId"],
 	value: string,
 	ts = T0,
-): PriceUpdate {
+	environment: Environment = "demo",
+): EnvironmentPrice {
 	return {
+		environment,
 		instrumentId,
 		price: value,
 		kind: instrumentId.includes(":spot:") ? "last" : "mark",

@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import {
 	holdingValue,
 	isStale,
+	marketKey,
 	spotBalances,
 	usdtPair,
 } from "../state/derive.ts";
@@ -82,7 +83,12 @@ function HoldingRow(props: {
 	stale: boolean;
 }) {
 	const { account, balance } = props;
-	const last = useDeck((s) => s.prices[usdtPair(account.venue, balance.asset)]);
+	const last = useDeck(
+		(s) =>
+			s.prices[
+				marketKey(account.environment, usdtPair(account.venue, balance.asset))
+			],
+	);
 	const cost = useDeck((s) => s.data[account.id]?.averageCosts[balance.asset]);
 	return (
 		<tr className="dt-row" data-account={account.id}>

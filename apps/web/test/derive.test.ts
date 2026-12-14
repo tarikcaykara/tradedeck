@@ -5,8 +5,10 @@ import {
 	holdingValue,
 	isStale,
 	liveMark,
+	marketKey,
 	splitOrders,
 	spotBalances,
+	spotTicker,
 	usdtPair,
 } from "../src/state/derive.ts";
 import type { AccountData } from "../src/state/store.ts";
@@ -164,6 +166,39 @@ describe("holdings", () => {
 
 	test("a futures wallet without a USDT row holds 0, not a missing value", () => {
 		expect(futuresUsdt(data([balance("USDT", "10")]))).toBe("0");
+	});
+
+	test("spotTicker returns only the requested environment's last prices", () => {
+		const prices = Object.fromEntries(
+			[
+				price(BTC_SPOT.id, "81000", T0, "live"),
+				price(BTC_SPOT.id, "80001.5", T0, "demo"),
+				price(BTC_PERP.id, "80400.1", T0, "demo"),
+			].map((p) => [marketKey(p.environment, p.instrumentId), p]),
+		);
+		expect(spotTicker(prices, "live")).toEqual([
+			{ symbol: "BTCUSDT", price: "81000" },
+		]);
+		expect(spotTicker(prices, "demo")).toEqual([
+			{ symbol: "BTCUSDT", price: "80001.5" },
+		]);
+	});
+
+	test("a live and a Demo holding of BTC resolve their own environment's price", () => {
+		const prices = Object.fromEntries(
+			[
+				price(BTC_SPOT.id, "81000", T0, "live"),
+				price(BTC_SPOT.id, "80000", T0, "demo"),
+			].map((p) => [marketKey(p.environment, p.instrumentId), p]),
+		);
+		const value = (env: "live" | "demo") =>
+			holdingValue(
+				"BTC",
+				"1",
+				prices[marketKey(env, usdtPair("binance", "BTC"))],
+			);
+		expect(value("live")).toBe("81000");
+		expect(value("demo")).toBe("80000");
 	});
 
 	test("values USDT at its total and other assets at their spot last", () => {
