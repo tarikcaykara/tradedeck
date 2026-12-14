@@ -111,6 +111,7 @@ const state: StateSnapshot = {
 	accounts: [account],
 	instruments: [instrument],
 	snapshots: [snapshot],
+	averageCosts: [{ accountId: "acc-1", asset: "BTC", averageCost: "80425.63" }],
 };
 
 const price = {
@@ -129,6 +130,12 @@ const messages: ServerMessage[] = [
 	{ type: "fill", fill },
 	price,
 	{ type: "account_status", accountId: "acc-1", status: "resyncing" },
+	{
+		type: "average_cost",
+		accountId: "acc-1",
+		asset: "BTC",
+		averageCost: "80425.63",
+	},
 ];
 
 describe("ServerMessageSchema", () => {
@@ -188,6 +195,37 @@ describe("ServerMessageSchema", () => {
 			{ type: "account_status", accountId: "acc-1", status: "ok" },
 		],
 		["an unknown type", { type: "heartbeat" }],
+		[
+			"average_cost with a negative cost",
+			{
+				type: "average_cost",
+				accountId: "acc-1",
+				asset: "BTC",
+				averageCost: "-1",
+			},
+		],
+		[
+			"average_cost with an unknown key",
+			{
+				type: "average_cost",
+				accountId: "acc-1",
+				asset: "BTC",
+				averageCost: "1",
+				qty: "1",
+			},
+		],
+		[
+			"snapshot with a negative average cost",
+			{
+				type: "snapshot",
+				state: {
+					...state,
+					averageCosts: [
+						{ accountId: "acc-1", asset: "BTC", averageCost: "-1" },
+					],
+				},
+			},
+		],
 		["price with a negative price", { ...price, price: "-1" }],
 		[
 			"position with a negative entry price",
@@ -263,6 +301,15 @@ describe("ServerMessageSchema", () => {
 		[
 			"a closePosition order of qty 0",
 			{ type: "order", order: { ...order, qty: "0" } },
+		],
+		[
+			"an average_cost of null (removes it)",
+			{
+				type: "average_cost",
+				accountId: "acc-1",
+				asset: "BTC",
+				averageCost: null,
+			},
 		],
 		[
 			"a fee rebate and a realized loss",

@@ -1,0 +1,53 @@
+{
+	"request": {
+		"host": "futures",
+		"method": "GET",
+		"path": "/fapi/v1/userTrades",
+		"params": {
+			"symbol": "BTCUSDT",
+			"limit": "1000"
+		}
+	},
+	"status": 200,
+	"contentType": "application/json",
+	"body": [
+		{
+			"symbol": "BTCUSDT",
+			"id": 569443238,
+			"orderId": 28730273783,
+			"pair": "BTCUSDT",
+			"side": "BUY",
+			"price": "46709.40",
+			"qty": "0.0050",
+			"realizedPnl": "0",
+			"quoteQty": "233.547000",
+			"commission": "0.09341880",
+			"commissionAsset": "USDT",
+			"time": 1797274770532,
+			"buyer": true,
+			"maker": false,
+			"positionSide": "BOTH",
+			"baseQty": "0",
+			"marginAsset": "USDT"
+		},
+		{
+			"symbol": "BTCUSDT",
+			"id": 569443290,
+			"orderId": 28730274053,
+			"pair": "BTCUSDT",
+			"side": "SELL",
+			"price": "46709.30",
+			"qty": "0.0050",
+			"realizedPnl": "-0.00049999",
+			"quoteQty": "233.546500",
+			"commission": "0.09341860",
+			"commissionAsset": "USDT",
+			"time": 1797274792167,
+			"buyer": false,
+			"maker": false,
+			"positionSide": "BOTH",
+			"baseQty": "0",
+			"marginAsset": "USDT"
+		}
+	]
+}

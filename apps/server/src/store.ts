@@ -8,6 +8,7 @@ import type {
 	AccountSnapshot,
 	AccountStatus,
 	AccountSummary,
+	AverageCost,
 	Balance,
 	Fill,
 	Instrument,
@@ -33,9 +34,25 @@ export interface Store {
 	applyBalance(balance: Balance): void;
 	applyPosition(position: Position): void;
 	applyOrder(order: Order): void;
-	/** Emitted only; the ledger (M1 issue 12) stores fills. */
+	/** Emitted only; the ledger (ledger.ts) syncs the fills table from the venue. */
 	applyFill(fill: Fill): void;
 	applyPrice(price: PriceUpdate): void;
+	/**
+	 * Sets or, with null, removes a spot holding's average cost. Emitted only
+	 * when it changes; dropped while the account has no snapshot.
+	 */
+	setAverageCost(
+		accountId: string,
+		asset: string,
+		averageCost: string | null,
+	): void;
+	/** One balance of the account's current snapshot. */
+	balance(
+		accountId: string,
+		scope: Balance["scope"],
+		asset: string,
+	): Balance | null;
+	instrument(id: InstrumentId): Instrument | null;
 	state(): StateSnapshot;
 	/** The latest price of every instrument that has one. */
 	prices(): PriceUpdate[];
@@ -65,6 +82,8 @@ interface AccountState {
 		balances: Map<string, Balance>;
 		positions: Map<string, Position>;
 		orders: Map<string, Order>;
+		/** Spot asset → average cost; only holdings the fills ledger covers. */
+		costs: Map<string, string>;
 		/**
 		 * The time of the last change accepted per row, kept after the row is
 		 * removed, so an older event cannot bring a removed row back. A snapshot
@@ -75,7 +94,8 @@ interface AccountState {
 	} | null;
 }
 
-const balanceKey = (b: Balance) => `balance|${b.scope}|${b.asset}`;
+const balanceKey = (scope: Balance["scope"], asset: string) =>
+	`balance|${scope}|${asset}`;
 const positionKey = (p: Position) =>
 	`position|${p.instrumentId}|${p.positionSide}`;
 const orderKey = (o: Order) => `order|${o.instrumentId}|${o.venueOrderId}`;
@@ -129,9 +149,13 @@ export function createStore(): Store {
 	function state(): StateSnapshot {
 		const referenced = new Set<InstrumentId>();
 		const snapshots: AccountSnapshot[] = [];
+		const averageCosts: AverageCost[] = [];
 		for (const [accountId, a] of accounts) {
 			if (a.snapshot === null) continue;
 			for (const id of held(accountId)) referenced.add(id);
+			for (const [asset, averageCost] of a.snapshot.costs) {
+				averageCosts.push({ accountId, asset, averageCost });
+			}
 			snapshots.push({
 				accountId,
 				balances: [...a.snapshot.balances.values()],
@@ -144,6 +168,7 @@ export function createStore(): Store {
 			accounts: [...accounts.values()].map((a) => a.summary),
 			instruments: [...referenced].flatMap((id) => instruments.get(id) ?? []),
 			snapshots,
+			averageCosts,
 		};
 	}
 
@@ -176,15 +201,27 @@ export function createStore(): Store {
 			const a = accounts.get(snapshot.accountId);
 			if (a === undefined) return;
 			const times = new Map<string, number>();
-			for (const b of snapshot.balances) times.set(balanceKey(b), b.updatedAt);
+			for (const b of snapshot.balances) {
+				times.set(balanceKey(b.scope, b.asset), b.updatedAt);
+			}
 			for (const p of snapshot.positions) {
 				times.set(positionKey(p), p.updatedAt);
 			}
 			for (const o of snapshot.openOrders) times.set(orderKey(o), o.updatedAt);
+			// A resync keeps the costs of the holdings that remain; the ledger
+			// corrects them right after.
+			const costs = new Map<string, string>();
+			for (const b of snapshot.balances) {
+				const cost = a.snapshot?.costs.get(b.asset);
+				if (b.scope === "spot" && cost !== undefined) costs.set(b.asset, cost);
+			}
 			a.snapshot = {
-				balances: new Map(snapshot.balances.map((b) => [balanceKey(b), b])),
+				balances: new Map(
+					snapshot.balances.map((b) => [balanceKey(b.scope, b.asset), b]),
+				),
 				positions: new Map(snapshot.positions.map((p) => [positionKey(p), p])),
 				orders: new Map(snapshot.openOrders.map((o) => [orderKey(o), o])),
+				costs,
 				times,
 				fetchedAt: snapshot.fetchedAt,
 			};
@@ -193,15 +230,18 @@ export function createStore(): Store {
 		applyBalance(balance) {
 			const s = snapshotOf(balance.accountId);
 			if (s === null) return;
+			const zero = isZero(balance.total);
 			if (
 				put(
 					s.times,
 					s.balances,
-					balanceKey(balance),
+					balanceKey(balance.scope, balance.asset),
 					balance,
-					isZero(balance.total),
+					zero,
 				)
 			) {
+				// The holding is gone; clients drop its cost on the same rule.
+				if (zero && balance.scope === "spot") s.costs.delete(balance.asset);
 				emit({ type: "balance", balance });
 			}
 		},
@@ -238,6 +278,22 @@ export function createStore(): Store {
 			prices.set(price.instrumentId, price);
 			emit({ type: "price", ...price });
 		},
+		setAverageCost(accountId, asset, averageCost) {
+			const s = snapshotOf(accountId);
+			if (s === null) return;
+			const current = s.costs.get(asset);
+			if (averageCost === null) {
+				if (current === undefined) return;
+				s.costs.delete(asset);
+			} else {
+				if (current === averageCost) return;
+				s.costs.set(asset, averageCost);
+			}
+			emit({ type: "average_cost", accountId, asset, averageCost });
+		},
+		balance: (accountId, scope, asset) =>
+			snapshotOf(accountId)?.balances.get(balanceKey(scope, asset)) ?? null,
+		instrument: (id) => instruments.get(id) ?? null,
 		state,
 		prices: () => [...prices.values()],
 		heldInstruments: held,

@@ -8,26 +8,12 @@ import {
 } from "@tradedeck/adapter";
 import type { Credential, Environment, InstrumentKind } from "@tradedeck/core";
 import { verifyCredential } from "./credential.ts";
+import { fetchFills } from "./fills.ts";
 import { createBinanceHttp } from "./http.ts";
 import { loadInstruments } from "./instruments.ts";
 import { createPriceFeed } from "./prices.ts";
 import { fetchSnapshot } from "./snapshot.ts";
 import { subscribeAccount } from "./subscribe.ts";
-
-/**
- * The members implemented so far. `fetchFills` (M1 issue 12) widens this to
- * `ExchangeAdapter` when it lands; nothing is stubbed.
- */
-export type BinanceAdapter = Pick<
-	ExchangeAdapter,
-	| "venue"
-	| "capabilities"
-	| "verifyCredential"
-	| "loadInstruments"
-	| "fetchSnapshot"
-	| "subscribe"
-	| "subscribePrices"
->;
 
 /** Architecture §5, Binance values. */
 const CAPABILITIES: Partial<Record<InstrumentKind, KindCapabilities>> = {
@@ -62,7 +48,7 @@ export function createBinanceAdapter(opts: {
 	now?: () => number;
 	/** Injected with the clock; default `systemTimers`. */
 	timers?: Timers;
-}): BinanceAdapter {
+}): ExchangeAdapter {
 	const now = opts.now ?? Date.now;
 	const http = createBinanceHttp({
 		environment: opts.environment,
@@ -100,5 +86,7 @@ export function createBinanceAdapter(opts: {
 				handlers,
 			),
 		subscribePrices: prices.subscribe,
+		fetchFills: (instrumentId, since) =>
+			fetchFills(http, opts.accountId, instrumentId, since, now),
 	};
 }

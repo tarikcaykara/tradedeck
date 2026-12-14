@@ -211,6 +211,113 @@ describe("createStore", () => {
 		});
 	});
 
+	describe("average costs", () => {
+		const cost = (asset: string, averageCost: string | null) =>
+			({
+				type: "average_cost",
+				accountId: DEMO.id,
+				asset,
+				averageCost,
+			}) as const;
+
+		test("a cost is emitted only when it changes", () => {
+			const t = setup();
+			t.store.applySnapshot(snapshot());
+			t.sent.length = 0;
+			t.store.setAverageCost(DEMO.id, "BTC", "80000");
+			t.store.setAverageCost(DEMO.id, "BTC", "80000");
+			expect(t.sent).toEqual([cost("BTC", "80000")]);
+			t.store.setAverageCost(DEMO.id, "BTC", "81000");
+			expect(t.sent).toEqual([cost("BTC", "80000"), cost("BTC", "81000")]);
+		});
+
+		test("null removes the cost once; removing a missing cost emits nothing", () => {
+			const t = setup();
+			t.store.applySnapshot(snapshot());
+			t.store.setAverageCost(DEMO.id, "BTC", "80000");
+			t.sent.length = 0;
+			t.store.setAverageCost(DEMO.id, "BTC", null);
+			t.store.setAverageCost(DEMO.id, "BTC", null);
+			expect(t.sent).toEqual([cost("BTC", null)]);
+			expect(t.store.state().averageCosts).toEqual([]);
+		});
+
+		test("a cost set before the account's snapshot is dropped", () => {
+			const t = setup();
+			t.store.setAverageCost(DEMO.id, "BTC", "80000");
+			expect(t.sent).toEqual([]);
+			t.store.applySnapshot(snapshot());
+			expect(t.store.state().averageCosts).toEqual([]);
+		});
+
+		test("state() lists the costs of every account with a snapshot", () => {
+			const t = setup();
+			t.store.applySnapshot(
+				snapshot({ balances: [balance("BTC", "0.5"), balance("ETH", "2")] }),
+			);
+			t.store.setAverageCost(DEMO.id, "BTC", "80000");
+			t.store.setAverageCost(DEMO.id, "ETH", "3000.5");
+			expect(t.store.state().averageCosts).toEqual([
+				{ accountId: DEMO.id, asset: "BTC", averageCost: "80000" },
+				{ accountId: DEMO.id, asset: "ETH", averageCost: "3000.5" },
+			]);
+		});
+
+		test("a resync keeps the cost of a holding that stays and drops one that is gone", () => {
+			const t = setup();
+			t.store.applySnapshot(
+				snapshot({ balances: [balance("BTC", "0.5"), balance("ETH", "2")] }),
+			);
+			t.store.setAverageCost(DEMO.id, "BTC", "80000");
+			t.store.setAverageCost(DEMO.id, "ETH", "3000");
+			t.store.applySnapshot(snapshot({ balances: [balance("BTC", "0.6")] }));
+			expect(t.store.state().averageCosts).toEqual([
+				{ accountId: DEMO.id, asset: "BTC", averageCost: "80000" },
+			]);
+			expect(t.sent.at(-1)).toEqual({
+				type: "snapshot",
+				state: t.store.state(),
+			});
+		});
+
+		test("a zero spot balance drops the cost without a message of its own; a zero derivs balance does not", () => {
+			const t = setup();
+			const derivs = { ...balance("BTC", "1"), scope: "derivs" } as const;
+			t.store.applySnapshot(
+				snapshot({ balances: [balance("BTC", "0.5"), derivs] }),
+			);
+			t.store.setAverageCost(DEMO.id, "BTC", "80000");
+			t.sent.length = 0;
+			t.store.applyBalance({ ...derivs, total: "0", updatedAt: T0 + 1 });
+			expect(t.store.state().averageCosts).toHaveLength(1);
+			t.store.applyBalance(balance("BTC", "0", T0 + 2));
+			expect(t.store.state().averageCosts).toEqual([]);
+			expect(t.sent.map((m) => m.type)).toEqual(["balance", "balance"]);
+		});
+
+		test("a stale zero spot balance keeps the cost", () => {
+			const t = setup();
+			t.store.applySnapshot(
+				snapshot({ balances: [balance("BTC", "0.5", T0 + 10)] }),
+			);
+			t.store.setAverageCost(DEMO.id, "BTC", "80000");
+			t.store.applyBalance(balance("BTC", "0", T0 + 5));
+			expect(t.store.state().averageCosts).toHaveLength(1);
+		});
+	});
+
+	test("balance() reads the current snapshot by scope and asset", () => {
+		const t = setup();
+		expect(t.store.balance(DEMO.id, "spot", "BTC")).toBeNull();
+		t.store.applySnapshot(snapshot());
+		expect(t.store.balance(DEMO.id, "spot", "BTC")).toEqual(
+			balance("BTC", "0.5"),
+		);
+		expect(t.store.balance(DEMO.id, "derivs", "BTC")).toBeNull();
+		t.store.applyBalance(balance("BTC", "0", T0 + 1));
+		expect(t.store.balance(DEMO.id, "spot", "BTC")).toBeNull();
+	});
+
 	describe("prices", () => {
 		test("the latest price per instrument is kept and emitted; an older one is dropped", () => {
 			const t = setup();

@@ -83,6 +83,7 @@ function HoldingRow(props: {
 }) {
 	const { account, balance } = props;
 	const last = useDeck((s) => s.prices[usdtPair(account.venue, balance.asset)]);
+	const cost = useDeck((s) => s.data[account.id]?.averageCosts[balance.asset]);
 	return (
 		<tr className="dt-row" data-account={account.id}>
 			<td>
@@ -98,7 +99,7 @@ function HoldingRow(props: {
 				<Num value={holdingValue(balance.asset, balance.total, last)} />
 			</td>
 			<td className="end">
-				<Num value={null} />
+				<Num value={cost ?? null} />
 			</td>
 		</tr>
 	);

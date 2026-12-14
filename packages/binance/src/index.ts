@@ -1,4 +1,4 @@
-export { type BinanceAdapter, createBinanceAdapter } from "./adapter.ts";
+export { createBinanceAdapter } from "./adapter.ts";
 export { verifyCredential } from "./credential.ts";
 export {
 	measureClockOffset,

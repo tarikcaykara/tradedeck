@@ -195,6 +195,26 @@ and `openOrders`, futures v3 `balance` and `positionRisk`, `symbolConfig`, `open
 - **Orders:** spot `openOrders`, futures `openOrders` and `openAlgoOrders`, mapped per Order rules
   below.
 
+## Fills
+
+`fetchFills(instrumentId, since)` (M1 issue 12, `packages/binance/src/fills.ts`) reads one
+symbol's trade list, oldest first. `since` is the newest fill the caller holds, or `null`.
+
+- **Spot `myTrades`:** pages by `fromId` (trades with id ≥ it, ascending), the list's only exactly
+  documented paging; the order of a `startTime`-only query is not documented. The first request
+  is `fromId = 0` (or `since`'s trade id + 1), `limit = 1000`; a full page continues from its
+  largest id + 1, a shorter page ends. A `since` trade id that is not a safe non-negative integer
+  is a `RangeError`.
+- **Futures `userTrades`:** history is served for the last 3 months (Watch list, 2026-08-26) and
+  a time range may span at most 7 days. It walks 7-day windows from `max(since.ts, now − 89 d)`
+  to now (89 days is the shortest 3-month span); a full page in a window continues from its last
+  row's `time`, and rows already seen are dropped by `id`. The server does not store futures
+  fills in M1.
+- **Mapping:** `id` → `venueTradeId`, `orderId` → `venueOrderId`, spot `isBuyer` → `buy`/`sell`,
+  futures `side`, `commission` / `commissionAsset` → `fee` / `feeAsset`, `time` → `ts`, futures
+  `realizedPnl` (spot `null`). Instrument id `binance:spot:<symbol>` or `binance:linear:<symbol>`;
+  any other kind is a `RangeError`.
+
 ## Private streams
 
 `subscribe()` (M1 issue 7) opens both streams, snapshots once both are up, and goes `live`
@@ -431,9 +451,15 @@ and Demo user-data events from `packages/binance/__recordings__/demo/streams/`.
     (`apps/cli/src/ed25519.ts`, shared with `keys add`) and prints the public-key PEM unframed,
     ready to paste into Demo "Self-generated". HMAC is the alternative.
   - The API key (and HMAC secret) come from hidden prompts; nothing is written but the recordings.
-  - It sends exactly the adapter's endpoint table (`packages/binance/src/endpoints.ts`): scenario
-    `oneway`, then optionally `hedge` after the owner switches Demo futures to Hedge Mode.
-    Endpoints that share a path (`POST` and `PUT /fapi/v1/listenKey`) are told apart by method.
+  - It first asks for one scenario — `oneway`, `hedge` (after the owner switches Demo futures to
+    Hedge Mode) or `fills` (after the owner's spot and futures trades) — and replaces only that
+    scenario's folder.
+  - It sends exactly the adapter's endpoint table (`packages/binance/src/endpoints.ts`). The two
+    trade lists cannot be sent bare; `RECORD_PARAMS` (`apps/cli/src/record/recorder.ts`) gives
+    them one BTCUSDT page: `myTrades` with `fromId=0&limit=1000` (the adapter's first request
+    for an empty ledger) and `userTrades` with `limit=1000` and no time range (Binance answers
+    the last 7 days). Endpoints that share a path (`POST` and `PUT /fapi/v1/listenKey`) are told
+    apart by method.
 - **Stream recorder:** `bun run record:binance-streams` (`apps/cli/src/record/binance-streams.ts`),
   owner-run, Demo only, same credential prompts.
   - It opens the raw spot and futures user-data streams and walks the owner through scripted steps
@@ -466,6 +492,13 @@ and Demo user-data events from `packages/binance/__recordings__/demo/streams/`.
   - `oneway` (2026-10-24): a spot `LIMIT` buy; BTCUSDT cross 7× long with an entry TP/SL;
     ETHUSDT isolated 3× short.
   - `hedge` (2026-10-24): BTCUSDT `LONG` and `SHORT` 0.0018, with an algo TP on the `LONG`.
+  - `fills` (2026-12-14): the Demo account's whole BTCUSDT spot history, 6 trades — buys from
+    2026-10-24 and 2026-10-30, then twice a 10 USDT `MARKET` buy and a `MARKET` sell of 0.00012
+    BTC (spot's 5 USDT minimum: Demo BTC traded near 46,700); base-asset fees on the buys,
+    USDT fees on the sells. The ledger quantity equals the recorded balance, 0.00042933 BTC, for
+    an average cost of 57422.95. Futures: a `MARKET` long of 0.005 BTCUSDT (the order form
+    refused 0.002 for a notional under 180 USDT) closed by a `MARKET` sell, realized PnL
+    `-0.00049999`. Replayed by `packages/binance/test/fills.test.ts`.
   - `streams/user-data.json` (2026-10-30, 28 events, Demo key with Reading, Spot & Margin and
     Futures): a spot `LIMIT` buy placed and cancelled twice (step 1 holds the first cycle and the
     second placement), a 10 USDT `MARKET` buy; futures leverage 5×, `MARKET` long 0.002, a

@@ -51,6 +51,7 @@ describe("connectDeck", () => {
 			accounts: [ONEWAY],
 			instruments: [],
 			snapshots: [snapshot(ONEWAY.id)],
+			averageCosts: [],
 		},
 	});
 

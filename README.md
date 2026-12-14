@@ -10,8 +10,9 @@ credential check, account snapshot, private user-data streams with resync, publi
 and the CLI (`bun run cli -- keys add|list|remove`, `bun run cli -- doctor`). The server
 (`bun run server`) streams every account's state on loopback, and the read-only dashboard shows
 each account's positions with their TP/SL orders, its other open orders and its spot holdings
+with their average cost, from a local fills ledger, where that ledger covers the holding
 (`bun run build`, then `bun run server` and open <http://127.0.0.1:8790>; or `bun run dev` and
-open <http://localhost:5173>). Average cost and trading are not there yet.
+open <http://localhost:5173>). Trading is not there yet.
 
 ## Safety model
 

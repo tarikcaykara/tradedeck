@@ -607,3 +607,44 @@ trigger column and ellipsized prices.
   no credential and stays `down`.
 - On a narrow screen the orders and holdings tables scroll sideways inside their section; the page
   itself never does.
+
+## 2026-12-14 — Spot fills ledger: a trade-id cursor, sync on triggers, average cost with coverage
+
+**Context:** M1 issue 12 (#13) fills the holdings table's "Avg. cost" column. Binance has no spot
+average-cost endpoint, and futures trade history is served for only 3 months. The interface's
+`fetchFills(instrumentId, sinceTs)` could not page spot exactly: `myTrades` documents exact paging
+only by `fromId`, not the order of a `startTime`-only query. Stream fills arrive live, but the
+history before them has to come from REST.
+
+**Decision:**
+- `fetchFills(instrumentId, since)` takes the newest stored fill (`venueTradeId` and `ts`) or
+  `null`. Binance spot pages by `fromId` from that trade id + 1; futures walks 7-day windows over
+  the last 89 days from `since.ts`. The `BinanceAdapter` subset type is gone: the adapter is a
+  full `ExchangeAdapter`.
+- The server ledger (`apps/server/src/ledger.ts`) syncs each spot holding's `<asset>USDT` pair on
+  a snapshot and on a stream fill of a spot USDT pair, resuming after `latestFill()`; triggers
+  during a sync coalesce into one more pass, and a failure waits for the next trigger. Stream
+  fills only trigger a sync and are never stored directly, so the resume point never skips
+  history that was not fetched. No futures ledger in M1.
+- Average cost (`averageCost()` in core): weighted average over the pair's fills in ledger order;
+  a base-asset fee reduces the quantity, a quote-asset fee adds to the cost, a sell leaves at the
+  average, a sell beyond the ledger empties it. Owner choices: a fee paid in a third asset (BNB)
+  is left out and the holding still shows a value; the ledger covers the holding when |ledger
+  quantity − balance total| is less than one `qtyRule.step` of the pair. The value is rounded
+  half-up onto the pair's price grid.
+- Protocol: `StateSnapshot.averageCosts` lists covered holdings; `average_cost` sets one, `null`
+  removes it. A zero spot balance drops its cost on both sides without a message.
+- The e2e harness answers spot `myTrades` from fixed rows and keeps the ledger in a temporary
+  database; the recorder records one scenario per run, `fills` among them.
+
+**Consequences:**
+- A holding bought in another pair (ETHBTC, BTCUSDC), through Convert or Earn, or before the
+  history the venue serves shows "—" by design.
+- A BNB-paid fee makes the cost slightly low; it is the owner's chosen trade-off.
+- Every snapshot, each resync included, syncs every spot holding with a USDT pair: one
+  `myTrades` request (weight 20) per holding, plus one per further 1000 new trades. 50 holdings
+  cost about 1000 of the 6000 request weight per minute that Demo's `exchangeInfo` reports.
+- A balance event that arrives while its pair syncs waits for that sync, so the usual order
+  (trade, then balance) does not flash "—"; a balance that arrives before its trade still does
+  until the sync lands. A failed sync recomputes from the stored ledger too, so a holding it no
+  longer covers shows "—".
