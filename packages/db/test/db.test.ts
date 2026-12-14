@@ -10,6 +10,8 @@ import {
 	defaultDbPath,
 	fills,
 	insertFills,
+	latestFill,
+	listFills,
 	migrationStatus,
 	openDb,
 } from "../src/index.ts";
@@ -170,6 +172,48 @@ test("deleting an account removes its fills and no other account's", () => {
 	db.delete(accounts).where(eq(accounts.id, "acc-1")).run();
 
 	expect(db.select().from(fills).all()).toEqual([otherFill]);
+});
+
+test("listFills and latestFill order by time, then numeric trade id", () => {
+	const db = open();
+	db.insert(accounts).values(ACCOUNT).run();
+	const at = (venueTradeId: string, ts: number): Fill => ({
+		...SPOT_FILL,
+		venueTradeId,
+		ts,
+	});
+	// Inserted out of order; "10" sorts before "9" as text.
+	insertFills(db, [at("10", 5), at("11", 4), at("9", 5)]);
+
+	expect(
+		listFills(db, "acc-1", SPOT_FILL.instrumentId).map((f) => f.venueTradeId),
+	).toEqual(["11", "9", "10"]);
+	expect(latestFill(db, "acc-1", SPOT_FILL.instrumentId)).toEqual(at("10", 5));
+});
+
+test("listFills and latestFill read one account and instrument only", () => {
+	const db = open();
+	db.insert(accounts)
+		.values([ACCOUNT, { ...ACCOUNT, id: "acc-2", label: "Binance live" }])
+		.run();
+	const otherAccount: Fill = { ...SPOT_FILL, accountId: "acc-2", ts: 9e12 };
+	const otherInstrument: Fill = {
+		...SPOT_FILL,
+		instrumentId: "binance:spot:ETHUSDT",
+		ts: 9e12,
+	};
+	insertFills(db, [SPOT_FILL, otherAccount, otherInstrument]);
+
+	expect(listFills(db, "acc-1", SPOT_FILL.instrumentId)).toEqual([SPOT_FILL]);
+	expect(latestFill(db, "acc-1", SPOT_FILL.instrumentId)).toEqual(SPOT_FILL);
+});
+
+test("latestFill on an empty ledger is null", () => {
+	const db = open();
+	db.insert(accounts).values(ACCOUNT).run();
+
+	expect(latestFill(db, "acc-1", SPOT_FILL.instrumentId)).toBeNull();
+	expect(listFills(db, "acc-1", SPOT_FILL.instrumentId)).toEqual([]);
 });
 
 test("account labels are unique", () => {
