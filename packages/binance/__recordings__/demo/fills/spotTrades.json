@@ -1,0 +1,106 @@
+{
+	"request": {
+		"host": "spot",
+		"method": "GET",
+		"path": "/api/v3/myTrades",
+		"params": {
+			"symbol": "BTCUSDT",
+			"fromId": "0",
+			"limit": "1000"
+		}
+	},
+	"status": 200,
+	"contentType": "application/json;charset=UTF-8",
+	"body": [
+		{
+			"symbol": "BTCUSDT",
+			"id": 329042923,
+			"orderId": 76568296033,
+			"orderListId": -1,
+			"price": "80272.16000000",
+			"qty": "0.00012000",
+			"quoteQty": "9.63265920",
+			"commission": "0.00000012",
+			"commissionAsset": "BTC",
+			"time": 1792865114018,
+			"isBuyer": true,
+			"isMaker": true,
+			"isBestMatch": true
+		},
+		{
+			"symbol": "BTCUSDT",
+			"id": 334119476,
+			"orderId": 78593857332,
+			"orderListId": -1,
+			"price": "76680.01000000",
+			"qty": "0.00013000",
+			"quoteQty": "9.96840130",
+			"commission": "0.00000013",
+			"commissionAsset": "BTC",
+			"time": 1793389522157,
+			"isBuyer": true,
+			"isMaker": false,
+			"isBestMatch": true
+		},
+		{
+			"symbol": "BTCUSDT",
+			"id": 380772871,
+			"orderId": 91366278068,
+			"orderListId": -1,
+			"price": "46730.89000000",
+			"qty": "0.00021000",
+			"quoteQty": "9.81348690",
+			"commission": "0.00000021",
+			"commissionAsset": "BTC",
+			"time": 1797274074209,
+			"isBuyer": true,
+			"isMaker": false,
+			"isBestMatch": true
+		},
+		{
+			"symbol": "BTCUSDT",
+			"id": 380773720,
+			"orderId": 91366695515,
+			"orderListId": -1,
+			"price": "46735.12000000",
+			"qty": "0.00012000",
+			"quoteQty": "5.60821440",
+			"commission": "0.00560821",
+			"commissionAsset": "USDT",
+			"time": 1797274206367,
+			"isBuyer": false,
+			"isMaker": false,
+			"isBestMatch": true
+		},
+		{
+			"symbol": "BTCUSDT",
+			"id": 380777359,
+			"orderId": 91368412585,
+			"orderListId": -1,
+			"price": "46717.34000000",
+			"qty": "0.00021000",
+			"quoteQty": "9.81064140",
+			"commission": "0.00000021",
+			"commissionAsset": "BTC",
+			"time": 1797274748787,
+			"isBuyer": true,
+			"isMaker": false,
+			"isBestMatch": true
+		},
+		{
+			"symbol": "BTCUSDT",
+			"id": 380777410,
+			"orderId": 91368428472,
+			"orderListId": -1,
+			"price": "46725.05000000",
+			"qty": "0.00012000",
+			"quoteQty": "5.60700600",
+			"commission": "0.00560701",
+			"commissionAsset": "USDT",
+			"time": 1797274753866,
+			"isBuyer": false,
+			"isMaker": false,
+			"isBestMatch": true
+		}
+	]
+}

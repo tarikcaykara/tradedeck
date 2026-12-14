@@ -1,8 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { VenueError } from "@tradedeck/adapter";
-import { type Fill, FillSchema } from "@tradedeck/core";
+import { averageCost, type Fill, FillSchema } from "@tradedeck/core";
 import { createBinanceAdapter } from "../src/adapter.ts";
 import { AUTH_PARAMS } from "../src/recording.ts";
+import { loadScenario, replay } from "./support/replay.ts";
 
 const credential = { kind: "hmac", apiKey: "k", secret: "s" } as const;
 const NOW = 1_800_000_000_000;
@@ -262,6 +263,190 @@ describe("fetchFills — USDⓈ-M", () => {
 			ts: start,
 		} satisfies Fill);
 		for (const f of fills) expect(FillSchema.parse(f)).toEqual(f);
+	});
+});
+
+/** A fill of the recorded Demo account (`__recordings__/demo/fills/`). */
+function demoFill(
+	kind: "spot" | "linear",
+	[venueTradeId, venueOrderId, side, qty, price, fee, feeAsset, ts]: [
+		string,
+		string,
+		Fill["side"],
+		string,
+		string,
+		string,
+		string,
+		number,
+	],
+	realizedPnl: string | null = null,
+): Fill {
+	return {
+		accountId: "acc-1",
+		instrumentId: `binance:${kind}:BTCUSDT`,
+		venueTradeId,
+		venueOrderId,
+		side,
+		qty,
+		price,
+		fee,
+		feeAsset,
+		realizedPnl,
+		ts,
+	};
+}
+
+describe("fetchFills — recorded Demo trades", () => {
+	test("spot: maps every myTrades row, and the ledger covers the recorded BTC balance", async () => {
+		const { fetch, misses } = replay(await loadScenario("fills"));
+		const adapter = createBinanceAdapter({
+			accountId: "acc-1",
+			environment: "demo",
+			credential,
+			fetch,
+		});
+
+		const fills = await adapter.fetchFills("binance:spot:BTCUSDT", null);
+
+		// Hand-derived from spotTrades.json.
+		expect(fills).toEqual(
+			(
+				[
+					[
+						"329042923",
+						"76568296033",
+						"buy",
+						"0.00012000",
+						"80272.16000000",
+						"0.00000012",
+						"BTC",
+						1792865114018,
+					],
+					[
+						"334119476",
+						"78593857332",
+						"buy",
+						"0.00013000",
+						"76680.01000000",
+						"0.00000013",
+						"BTC",
+						1793389522157,
+					],
+					[
+						"380772871",
+						"91366278068",
+						"buy",
+						"0.00021000",
+						"46730.89000000",
+						"0.00000021",
+						"BTC",
+						1797274074209,
+					],
+					[
+						"380773720",
+						"91366695515",
+						"sell",
+						"0.00012000",
+						"46735.12000000",
+						"0.00560821",
+						"USDT",
+						1797274206367,
+					],
+					[
+						"380777359",
+						"91368412585",
+						"buy",
+						"0.00021000",
+						"46717.34000000",
+						"0.00000021",
+						"BTC",
+						1797274748787,
+					],
+					[
+						"380777410",
+						"91368428472",
+						"sell",
+						"0.00012000",
+						"46725.05000000",
+						"0.00560701",
+						"USDT",
+						1797274753866,
+					],
+				] as const
+			).map((row) => demoFill("spot", [...row])),
+		);
+		for (const f of fills) expect(FillSchema.parse(f)).toEqual(f);
+
+		// The recorded account holds exactly the ledger's 0.00042933 BTC; the
+		// average (57422.947…) was computed independently with Python `decimal`.
+		const [btcusdt] = (await adapter.loadInstruments(["spot"])).filter(
+			(i) => i.symbol === "BTCUSDT",
+		);
+		const btc = (await adapter.fetchSnapshot()).balances.find(
+			(b) => b.scope === "spot" && b.asset === "BTC",
+		);
+		expect(btc?.total).toBe("0.00042933");
+		if (btcusdt === undefined || btc === undefined) throw new Error("missing");
+		expect(averageCost(btcusdt, fills, btc.total)).toBe("57422.95");
+		expect(misses).toEqual([]);
+	});
+
+	test("USDⓈ-M: maps every userTrades row, realized PnL included", async () => {
+		const scenario = await loadScenario("fills");
+		const rows = (scenario.futuresTrades?.body ?? []) as { time: number }[];
+		const { fetch: replayed, misses } = replay(scenario);
+		const now = Math.max(...rows.map((r) => r.time)) + 1;
+		// The recording is one page without a time range; each window gets the
+		// recorded rows inside it.
+		const fetch: typeof replayed = async (url, init) => {
+			const { pathname, searchParams: q } = new URL(url);
+			if (pathname !== "/fapi/v1/userTrades") return replayed(url, init);
+			const [from, to] = [Number(q.get("startTime")), Number(q.get("endTime"))];
+			return Response.json(rows.filter((r) => r.time >= from && r.time <= to));
+		};
+		const adapter = createBinanceAdapter({
+			accountId: "acc-1",
+			environment: "demo",
+			credential,
+			fetch,
+			now: () => now,
+		});
+
+		const fills = await adapter.fetchFills("binance:linear:BTCUSDT", null);
+
+		// Hand-derived from futuresTrades.json: a 0.005 long opened and closed.
+		expect(fills).toEqual([
+			demoFill(
+				"linear",
+				[
+					"569443238",
+					"28730273783",
+					"buy",
+					"0.0050",
+					"46709.40",
+					"0.09341880",
+					"USDT",
+					1797274770532,
+				],
+				"0",
+			),
+			demoFill(
+				"linear",
+				[
+					"569443290",
+					"28730274053",
+					"sell",
+					"0.0050",
+					"46709.30",
+					"0.09341860",
+					"USDT",
+					1797274792167,
+				],
+				"-0.00049999",
+			),
+		]);
+		for (const f of fills) expect(FillSchema.parse(f)).toEqual(f);
+		expect(misses).toEqual([]);
 	});
 });
 

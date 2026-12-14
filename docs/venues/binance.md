@@ -492,10 +492,13 @@ and Demo user-data events from `packages/binance/__recordings__/demo/streams/`.
   - `oneway` (2026-10-24): a spot `LIMIT` buy; BTCUSDT cross 7× long with an entry TP/SL;
     ETHUSDT isolated 3× short.
   - `hedge` (2026-10-24): BTCUSDT `LONG` and `SHORT` 0.0018, with an algo TP on the `LONG`.
-  - `fills` (2026-12-14): spot `MARKET` buy of BTC for 10 USDT and a `MARKET` sell for a total of
-    6 USDT (spot's 5 USDT minimum: Demo BTC traded near 46,700); futures `MARKET` long 0.005
-    BTCUSDT (the order form refused 0.002 for a notional under 180 USDT) closed by a `MARKET`
-    sell. Replayed by `packages/binance/test/fills.test.ts`.
+  - `fills` (2026-12-14): the Demo account's whole BTCUSDT spot history, 6 trades — buys from
+    2026-10-24 and 2026-10-30, then twice a 10 USDT `MARKET` buy and a `MARKET` sell of 0.00012
+    BTC (spot's 5 USDT minimum: Demo BTC traded near 46,700); base-asset fees on the buys,
+    USDT fees on the sells. The ledger quantity equals the recorded balance, 0.00042933 BTC, for
+    an average cost of 57422.95. Futures: a `MARKET` long of 0.005 BTCUSDT (the order form
+    refused 0.002 for a notional under 180 USDT) closed by a `MARKET` sell, realized PnL
+    `-0.00049999`. Replayed by `packages/binance/test/fills.test.ts`.
   - `streams/user-data.json` (2026-10-30, 28 events, Demo key with Reading, Spot & Margin and
     Futures): a spot `LIMIT` buy placed and cancelled twice (step 1 holds the first cycle and the
     second placement), a 10 USDT `MARKET` buy; futures leverage 5×, `MARKET` long 0.002, a
