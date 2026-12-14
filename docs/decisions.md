@@ -641,4 +641,9 @@ history before them has to come from REST.
 - A holding bought in another pair (ETHBTC, BTCUSDC), through Convert or Earn, or before the
   history the venue serves shows "—" by design.
 - A BNB-paid fee makes the cost slightly low; it is the owner's chosen trade-off.
-- Each sync of a held asset costs one `myTrades` request (weight 20) per 1000 trades.
+- Every snapshot, each resync included, syncs every spot holding with a USDT pair: one
+  `myTrades` request (weight 20) per holding, plus one per further 1000 new trades. 50 holdings
+  cost about 1000 of the 6000 request weight per minute that Demo's `exchangeInfo` reports.
+- A balance event that arrives while its pair syncs waits for that sync, so the usual order
+  (trade, then balance) does not flash "—"; a balance that arrives before its trade still does
+  until the sync lands.

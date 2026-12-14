@@ -633,7 +633,8 @@ recommended whenever the user has a static IP.
     quantity empties it; a fee in a third asset (BNB) is left out. The result is rounded half-up
     onto the pair's price grid, and it is `null` ("—") unless the ledger quantity differs from
     the balance total by less than one `qtyRule.step`. It is recomputed after every sync and
-    every spot balance change.
+    every spot balance change, except while a sync of that pair runs: the sync recomputes when
+    it lands.
 - No credential, listenKey or signature is ever written to the database.
 
 ## 11. Testing
