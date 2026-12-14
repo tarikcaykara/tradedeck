@@ -96,6 +96,19 @@ export const ENDPOINTS = {
 		path: "/fapi/v1/openAlgoOrders",
 		auth: "signed",
 	},
+	// No default params: fetchFills passes `symbol` and the paging params.
+	spotTrades: {
+		host: "spot",
+		method: "GET",
+		path: "/api/v3/myTrades",
+		auth: "signed",
+	},
+	futuresTrades: {
+		host: "futures",
+		method: "GET",
+		path: "/fapi/v1/userTrades",
+		auth: "signed",
+	},
 	// The futures user-data stream key: POST returns the account's single
 	// active key (extending it), PUT keeps it alive. DELETE is never sent.
 	listenKey: {

@@ -53,5 +53,13 @@ export interface ExchangeAdapter {
 		instrumentIds: InstrumentId[],
 		onPrice: (p: PriceUpdate) => void,
 	): () => void;
-	fetchFills(instrumentId: InstrumentId, sinceTs: number): Promise<Fill[]>;
+	/**
+	 * Every fill of one instrument newer than `since` (the newest fill the
+	 * caller holds), oldest first; with `since` null, every fill the venue still
+	 * serves. May repeat fills at `since.ts`; `insertFills` skips them.
+	 */
+	fetchFills(
+		instrumentId: InstrumentId,
+		since: Pick<Fill, "venueTradeId" | "ts"> | null,
+	): Promise<Fill[]>;
 }
