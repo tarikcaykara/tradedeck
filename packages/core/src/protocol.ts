@@ -6,6 +6,7 @@ import {
 	EnvironmentSchema,
 	FillSchema,
 	InstrumentSchema,
+	NonNegativeDecimalSchema,
 	OrderSchema,
 	PositionSchema,
 	PriceUpdateSchema,
@@ -24,12 +25,21 @@ export const AccountSummarySchema = z.strictObject({
 });
 export type AccountSummary = z.infer<typeof AccountSummarySchema>;
 
+/** A spot holding's weighted-average cost in its USDT pair (docs/architecture.md §10); only covered holdings have one. */
+export const AverageCostSchema = z.strictObject({
+	accountId: z.string(),
+	asset: z.string(),
+	averageCost: NonNegativeDecimalSchema,
+});
+export type AverageCost = z.infer<typeof AverageCostSchema>;
+
 /** `GET /api/state`. */
 export const StateSnapshotSchema = z.strictObject({
 	accounts: z.array(AccountSummarySchema),
 	/** Only the instruments the snapshots reference. */
 	instruments: z.array(InstrumentSchema),
 	snapshots: z.array(AccountSnapshotSchema),
+	averageCosts: z.array(AverageCostSchema),
 });
 export type StateSnapshot = z.infer<typeof StateSnapshotSchema>;
 
@@ -46,6 +56,13 @@ export const ServerMessageSchema = z.discriminatedUnion("type", [
 		type: z.literal("account_status"),
 		accountId: z.string(),
 		status: AccountStatusSchema,
+	}),
+	// `null` removes the holding's average cost.
+	z.strictObject({
+		type: z.literal("average_cost"),
+		accountId: z.string(),
+		asset: z.string(),
+		averageCost: NonNegativeDecimalSchema.nullable(),
 	}),
 ]);
 export type ServerMessage = z.infer<typeof ServerMessageSchema>;
