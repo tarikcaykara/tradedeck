@@ -109,13 +109,14 @@ const account: AccountSummary = {
 
 const state: StateSnapshot = {
 	accounts: [account],
-	instruments: [instrument],
+	instruments: [{ environment: "demo", instrument }],
 	snapshots: [snapshot],
 	averageCosts: [{ accountId: "acc-1", asset: "BTC", averageCost: "80425.63" }],
 };
 
 const price = {
 	type: "price",
+	environment: "demo",
 	instrumentId: "binance:linear:BTCUSDT",
 	price: "65500.5",
 	kind: "mark",
@@ -195,6 +196,17 @@ describe("ServerMessageSchema", () => {
 			{ type: "account_status", accountId: "acc-1", status: "ok" },
 		],
 		["an unknown type", { type: "heartbeat" }],
+		[
+			"price without its environment",
+			{
+				type: "price",
+				instrumentId: price.instrumentId,
+				price: price.price,
+				kind: price.kind,
+				ts,
+			},
+		],
+		["price from an unknown environment", { ...price, environment: "testnet" }],
 		[
 			"average_cost with a negative cost",
 			{
@@ -357,9 +369,16 @@ describe("StateSnapshotSchema", () => {
 	])("rejects an instrument with %s", (_, change) => {
 		const malformed = {
 			...state,
-			instruments: [{ ...instrument, ...change }],
+			instruments: [
+				{ environment: "demo", instrument: { ...instrument, ...change } },
+			],
 		};
 		expect(StateSnapshotSchema.safeParse(malformed).success).toBe(false);
+	});
+
+	test("rejects an instrument without its environment", () => {
+		const bare = { ...state, instruments: [instrument] };
+		expect(StateSnapshotSchema.safeParse(bare).success).toBe(false);
 	});
 
 	test("accepts an instrument without minimums (0 is no minimum)", () => {
@@ -367,9 +386,12 @@ describe("StateSnapshotSchema", () => {
 			...state,
 			instruments: [
 				{
-					...instrument,
-					qtyRule: { ...instrument.qtyRule, minQty: "0" },
-					minNotional: "0",
+					environment: "demo",
+					instrument: {
+						...instrument,
+						qtyRule: { ...instrument.qtyRule, minQty: "0" },
+						minNotional: "0",
+					},
 				},
 			],
 		};
