@@ -634,7 +634,7 @@ recommended whenever the user has a static IP.
     onto the pair's price grid, and it is `null` ("—") unless the ledger quantity differs from
     the balance total by less than one `qtyRule.step`. It is recomputed after every sync and
     every spot balance change, except while a sync of that pair runs: the sync recomputes when
-    it lands.
+    it ends, failed or not.
 - No credential, listenKey or signature is ever written to the database.
 
 ## 11. Testing

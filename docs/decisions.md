@@ -646,4 +646,5 @@ history before them has to come from REST.
   cost about 1000 of the 6000 request weight per minute that Demo's `exchangeInfo` reports.
 - A balance event that arrives while its pair syncs waits for that sync, so the usual order
   (trade, then balance) does not flash "—"; a balance that arrives before its trade still does
-  until the sync lands.
+  until the sync lands. A failed sync recomputes from the stored ledger too, so a holding it no
+  longer covers shows "—".
