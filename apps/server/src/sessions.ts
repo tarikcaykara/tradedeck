@@ -10,14 +10,15 @@ import type {
 	Instrument,
 	InstrumentId,
 } from "@tradedeck/core";
-import type { AccountRow } from "@tradedeck/db";
+import type { AccountRow, Db } from "@tradedeck/db";
 import type { SecretStore } from "@tradedeck/secrets";
+import { createLedger } from "./ledger.ts";
 import type { Store } from "./store.ts";
 
 /** The adapter members a session uses. */
 export type SessionAdapter = Pick<
 	ExchangeAdapter,
-	"loadInstruments" | "subscribe" | "subscribePrices"
+	"loadInstruments" | "subscribe" | "subscribePrices" | "fetchFills"
 >;
 
 export interface Sessions {
@@ -34,6 +35,8 @@ export function startSessions(deps: {
 	secrets: Pick<SecretStore, "get">;
 	/** The credential lives only in the adapter it is passed to (hard rule 1). */
 	adapterFor(account: AccountRow, credential: Credential): SessionAdapter;
+	/** The fills ledger's database; it stays open until after `stop()`. */
+	db: Db;
 	store: Store;
 	log: (line: string) => void;
 }): Sessions {
@@ -100,13 +103,24 @@ export function startSessions(deps: {
 			}
 		};
 
+		const ledger = createLedger({
+			accountId: account.id,
+			venue: account.venue,
+			db: deps.db,
+			adapter,
+			store,
+			say,
+		});
+
 		const unsubscribe = adapter.subscribe({
 			onSnapshot(s) {
 				store.applySnapshot(s);
+				ledger.onSnapshot(s);
 				syncPrices();
 			},
 			onBalance(b) {
 				store.applyBalance(b);
+				ledger.onBalance(b);
 				syncPrices();
 			},
 			onPosition(p) {
@@ -117,12 +131,16 @@ export function startSessions(deps: {
 				store.applyOrder(o);
 				syncPrices();
 			},
-			onFill: (f) => store.applyFill(f),
+			onFill(f) {
+				store.applyFill(f);
+				ledger.onFill(f);
+			},
 			onStatus: (s) => store.setStatus(account.id, s),
 			onError: (e) => say(e.message),
 		});
 		stops.push(() => {
 			unsubscribe();
+			ledger.stop();
 			for (const off of prices.values()) off();
 			prices.clear();
 		});

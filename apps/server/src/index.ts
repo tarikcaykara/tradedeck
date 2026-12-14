@@ -22,7 +22,6 @@ const log = (line: string) =>
 
 const db = openDb();
 const accounts = listAccounts(db);
-db.$client.close();
 
 const store = createStore();
 store.setAccounts(accounts);
@@ -35,6 +34,7 @@ const sessions = startSessions({
 			environment: account.environment,
 			credential,
 		}),
+	db,
 	store,
 	log,
 });
@@ -59,6 +59,7 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
 	process.on(signal, () => {
 		log(`${signal}: stopping`);
 		sessions.stop();
+		db.$client.close();
 		void server.stop();
 		process.exit(0);
 	});

@@ -1,7 +1,8 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import type { AccountHandlers } from "@tradedeck/adapter";
 import type {
 	Credential,
+	Fill,
 	InstrumentId,
 	InstrumentKind,
 	PriceUpdate,
@@ -15,12 +16,15 @@ import {
 	DEMO,
 	ETH_BTC,
 	ETH_SPOT,
+	fill,
+	flush,
 	INSTRUMENTS,
 	LIVE,
 	order,
 	position,
 	snapshot,
 	T0,
+	testDb,
 } from "./fixtures.ts";
 
 const HMAC: Credential = { kind: "hmac", apiKey: "k", secret: "s" };
@@ -29,6 +33,9 @@ interface FakeOptions {
 	instrumentsFail?: boolean;
 	/** An instrument `subscribePrices` refuses, as Binance does an unsupported one. */
 	refuse?: InstrumentId;
+	/** What `fetchFills` returns per instrument; none for the others. */
+	fills?: Partial<Record<InstrumentId, Fill[]>>;
+	fillsFail?: boolean;
 }
 
 interface FakeAdapter {
@@ -36,6 +43,11 @@ interface FakeAdapter {
 	/** The live price subscriptions. */
 	prices: Map<InstrumentId, (p: PriceUpdate) => void>;
 	calls: { loadInstruments: number; unsubscribed: number };
+	/** Every `fetchFills` request. */
+	fetched: Array<{
+		instrumentId: InstrumentId;
+		since: Pick<Fill, "venueTradeId" | "ts"> | null;
+	}>;
 	/** The handlers of the open account stream. */
 	handlers(): AccountHandlers;
 }
@@ -45,6 +57,7 @@ function fakeAdapter(opts: FakeOptions = {}): FakeAdapter {
 	let handlers: AccountHandlers | null = null;
 	const prices = new Map<InstrumentId, (p: PriceUpdate) => void>();
 	const calls = { loadInstruments: 0, unsubscribed: 0 };
+	const fetched: FakeAdapter["fetched"] = [];
 	const adapter: SessionAdapter = {
 		async loadInstruments(_kinds: InstrumentKind[]) {
 			calls.loadInstruments++;
@@ -68,17 +81,30 @@ function fakeAdapter(opts: FakeOptions = {}): FakeAdapter {
 				for (const id of ids) prices.delete(id);
 			};
 		},
+		async fetchFills(instrumentId, since) {
+			fetched.push({ instrumentId, since });
+			if (opts.fillsFail) throw new Error("myTrades down");
+			return opts.fills?.[instrumentId] ?? [];
+		},
 	};
 	return {
 		adapter,
 		prices,
 		calls,
+		fetched,
 		handlers(): AccountHandlers {
 			if (handlers === null) throw new Error("not subscribed");
 			return handlers;
 		},
 	};
 }
+
+const cleanups: Array<() => void> = [];
+
+// stop() first: a sync that is still in flight must not meet a closed database.
+afterEach(() => {
+	for (const cleanup of cleanups.splice(0)) cleanup();
+});
 
 function setup(
 	opts: {
@@ -93,6 +119,7 @@ function setup(
 	const fakes = new Map<string, FakeAdapter>();
 	const logs: string[] = [];
 	const credentials = opts.credentials ?? { [DEMO.id]: HMAC, [LIVE.id]: HMAC };
+	const database = testDb(accounts);
 	const sessions = startSessions({
 		accounts,
 		secrets: {
@@ -107,8 +134,13 @@ function setup(
 			fakes.set(account.id, fake);
 			return fake.adapter;
 		},
+		db: database.db,
 		store,
 		log: (line) => logs.push(line),
+	});
+	cleanups.push(() => {
+		sessions.stop();
+		database.close();
 	});
 	return {
 		store,
@@ -242,6 +274,34 @@ describe("startSessions", () => {
 		await t.sessions.started;
 		t.fake(DEMO.id).handlers().onError(new Error("GET /api/v3/account → 503"));
 		expect(t.logs).toContain("[binance-demo] GET /api/v3/account → 503");
+	});
+
+	test("a snapshot syncs the held asset's USDT pair and publishes the average cost of a covered holding", async () => {
+		const t = setup({
+			adapter: {
+				fills: { [BTC_SPOT.id]: [fill("1", "buy", "0.5", "80000")] },
+			},
+		});
+		await t.sessions.started;
+		const f = t.fake(DEMO.id);
+		f.handlers().onSnapshot(snapshot());
+		await flush();
+		expect(t.store.state().averageCosts).toEqual([
+			{ accountId: DEMO.id, asset: "BTC", averageCost: "80000" },
+		]);
+		// USDT has no pair of its own.
+		expect(f.fetched).toEqual([{ instrumentId: BTC_SPOT.id, since: null }]);
+	});
+
+	test("a failed fills fetch is logged with the account label and the account keeps streaming", async () => {
+		const t = setup({ adapter: { fillsFail: true } });
+		await t.sessions.started;
+		const f = t.fake(DEMO.id);
+		f.handlers().onSnapshot(snapshot());
+		await flush();
+		expect(t.logs).toContain("[binance-demo] fills BTCUSDT: myTrades down");
+		expect(t.store.state().averageCosts).toEqual([]);
+		expect(f.prices.has(BTC_SPOT.id)).toBe(true);
 	});
 
 	test("stop() ends the account stream and every price subscription", async () => {

@@ -1,11 +1,15 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type {
 	AccountSnapshot,
 	Balance,
+	Fill,
 	Instrument,
 	Order,
 	Position,
 } from "@tradedeck/core";
-import type { AccountRow } from "@tradedeck/db";
+import { type AccountRow, type Db, insertAccount, openDb } from "@tradedeck/db";
 
 // Dummy values only. Times are venue times in ms.
 export const T0 = 1_800_000_000_000;
@@ -54,6 +58,54 @@ export const ETH_BTC = instrument("spot", "ETH", "BTC");
 export const BTC_PERP = instrument("linear", "BTC");
 export const ETH_PERP = instrument("linear", "ETH");
 export const INSTRUMENTS = [BTC_SPOT, ETH_SPOT, ETH_BTC, BTC_PERP, ETH_PERP];
+
+/** Lets every promise already settled run its continuations (no wall-clock wait). */
+export function flush(): Promise<void> {
+	const { promise, resolve } = Promise.withResolvers<void>();
+	setImmediate(resolve);
+	return promise;
+}
+
+/** A real database in a temp directory with the accounts inserted (fills reference them). */
+export function testDb(accounts: readonly AccountRow[]): {
+	db: Db;
+	close(): void;
+} {
+	const dir = mkdtempSync(join(tmpdir(), "tradedeck-server-"));
+	const db = openDb(join(dir, "tradedeck.db"));
+	for (const a of accounts) insertAccount(db, a);
+	return {
+		db,
+		close() {
+			db.$client.close();
+			rmSync(dir, { recursive: true, force: true });
+		},
+	};
+}
+
+/** A zero-fee USDT-quoted fill of the demo account. */
+export function fill(
+	venueTradeId: string,
+	side: Fill["side"],
+	qty: string,
+	price: string,
+	ts = T0,
+	instrumentId: Fill["instrumentId"] = BTC_SPOT.id,
+): Fill {
+	return {
+		accountId: DEMO.id,
+		instrumentId,
+		venueTradeId,
+		venueOrderId: "1",
+		side,
+		qty,
+		price,
+		fee: "0",
+		feeAsset: "USDT",
+		realizedPnl: null,
+		ts,
+	};
+}
 
 export function balance(asset: string, total: string, updatedAt = T0): Balance {
 	return {
