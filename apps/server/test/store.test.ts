@@ -8,6 +8,7 @@ import {
 	DEMO,
 	ETH_BTC,
 	ETH_PERP,
+	ETH_SPOT,
 	INSTRUMENTS,
 	LIVE,
 	order,
@@ -19,7 +20,8 @@ import {
 function setup() {
 	const store = createStore();
 	store.setAccounts([DEMO, LIVE]);
-	store.setInstruments(INSTRUMENTS);
+	store.setInstruments("demo", INSTRUMENTS);
+	store.setInstruments("live", INSTRUMENTS);
 	const sent: ServerMessage[] = [];
 	store.subscribe((m) => sent.push(m));
 	return { store, sent };
@@ -73,7 +75,7 @@ describe("createStore", () => {
 		expect(
 			t.store
 				.state()
-				.instruments.map((i) => i.id)
+				.instruments.map((i) => i.instrument.id)
 				.sort(),
 		).toEqual([BTC_SPOT.id, BTC_PERP.id, ETH_BTC.id].sort());
 	});
@@ -323,14 +325,95 @@ describe("createStore", () => {
 			const t = setup();
 			const tick = (price: string, ts: number) =>
 				({ instrumentId: BTC_PERP.id, price, kind: "mark", ts }) as const;
-			t.store.applyPrice(tick("1", T0 + 2));
-			t.store.applyPrice(tick("2", T0 + 1));
-			t.store.applyPrice(tick("3", T0 + 3));
-			expect(t.store.prices()).toEqual([tick("3", T0 + 3)]);
-			expect(t.sent).toEqual([
-				{ type: "price", ...tick("1", T0 + 2) },
-				{ type: "price", ...tick("3", T0 + 3) },
+			t.store.applyPrice("demo", tick("1", T0 + 2));
+			t.store.applyPrice("demo", tick("2", T0 + 1));
+			t.store.applyPrice("demo", tick("3", T0 + 3));
+			expect(t.store.prices()).toEqual([
+				{ environment: "demo", ...tick("3", T0 + 3) },
 			]);
+			expect(t.sent).toEqual([
+				{ type: "price", environment: "demo", ...tick("1", T0 + 2) },
+				{ type: "price", environment: "demo", ...tick("3", T0 + 3) },
+			]);
+		});
+
+		test("a live and a Demo price of one instrument id are kept apart", () => {
+			const t = setup();
+			const tick = (price: string, ts: number) =>
+				({ instrumentId: BTC_SPOT.id, price, kind: "last", ts }) as const;
+			t.store.applyPrice("live", tick("80000", T0 + 1));
+			t.store.applyPrice("demo", tick("79000", T0 + 5));
+			// Older than the Demo price, newer than the live one: kept for live.
+			t.store.applyPrice("live", tick("80100", T0 + 2));
+			// Older than the live price of the same environment: dropped.
+			t.store.applyPrice("live", tick("1", T0 + 1));
+			expect(t.store.prices()).toEqual([
+				{ environment: "live", ...tick("80100", T0 + 2) },
+				{ environment: "demo", ...tick("79000", T0 + 5) },
+			]);
+			expect(t.sent).toEqual([
+				{ type: "price", environment: "live", ...tick("80000", T0 + 1) },
+				{ type: "price", environment: "demo", ...tick("79000", T0 + 5) },
+				{ type: "price", environment: "live", ...tick("80100", T0 + 2) },
+			]);
+		});
+
+		describe("environments", () => {
+			const LIVE_BTC = { ...BTC_SPOT, minNotional: "10" };
+			const DEMO_ONLY = ETH_SPOT;
+			function envSetup() {
+				const store = createStore();
+				store.setAccounts([DEMO, LIVE]);
+				store.setInstruments("demo", [BTC_SPOT, DEMO_ONLY]);
+				store.setInstruments("live", [LIVE_BTC]);
+				const snap = (accountId: string) => ({
+					...snapshot({
+						balances: [balance("BTC", "1"), balance("ETH", "1")].map((b) => ({
+							...b,
+							accountId,
+						})),
+						positions: [],
+						openOrders: [],
+					}),
+					accountId,
+				});
+				store.applySnapshot(snap(DEMO.id));
+				store.applySnapshot(snap(LIVE.id));
+				return store;
+			}
+
+			test("each environment keeps its own listing of an id", () => {
+				const store = envSetup();
+				expect(store.instrument("live", BTC_SPOT.id)?.minNotional).toBe("10");
+				expect(store.instrument("demo", BTC_SPOT.id)?.minNotional).toBe("5");
+				expect(store.instrument("live", ETH_SPOT.id)).toBeNull();
+			});
+
+			test("heldInstruments follows the account's own environment", () => {
+				const store = envSetup();
+				expect(store.heldInstruments(DEMO.id).sort()).toEqual(
+					[BTC_SPOT.id, ETH_SPOT.id].sort(),
+				);
+				expect(store.heldInstruments(LIVE.id)).toEqual([BTC_SPOT.id]);
+			});
+
+			test("state().instruments lists an id once per environment that references it", () => {
+				const listed = envSetup()
+					.state()
+					.instruments.map((i) => `${i.environment}|${i.instrument.id}`)
+					.sort();
+				expect(listed).toEqual(
+					[
+						`demo|${BTC_SPOT.id}`,
+						`demo|${ETH_SPOT.id}`,
+						`live|${BTC_SPOT.id}`,
+					].sort(),
+				);
+				const live = envSetup()
+					.state()
+					.instruments.find((i) => i.environment === "live");
+				expect(live?.instrument.minNotional).toBe("10");
+			});
 		});
 	});
 

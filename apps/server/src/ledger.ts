@@ -14,6 +14,7 @@ import {
 	type AccountSnapshot,
 	averageCost,
 	type Balance,
+	type Environment,
 	type Fill,
 	type Instrument,
 	type InstrumentId,
@@ -36,12 +37,13 @@ export interface Ledger {
 export function createLedger(deps: {
 	accountId: string;
 	venue: Venue;
+	environment: Environment;
 	db: Db;
 	adapter: Pick<ExchangeAdapter, "fetchFills">;
 	store: Store;
 	say: (line: string) => void;
 }): Ledger {
-	const { accountId, venue, db, adapter, store, say } = deps;
+	const { accountId, venue, environment, db, adapter, store, say } = deps;
 	const running = new Set<InstrumentId>();
 	/** Instruments that asked for another sync while one was running. */
 	const again = new Set<InstrumentId>();
@@ -50,7 +52,7 @@ export function createLedger(deps: {
 	/** The USDT pair whose fills price a spot asset; USDT itself has none. */
 	function pairOf(asset: string): Instrument | null {
 		if (asset === "USDT") return null;
-		return store.instrument(`${venue}:spot:${asset}USDT`);
+		return store.instrument(environment, `${venue}:spot:${asset}USDT`);
 	}
 
 	/** Publishes the asset's average cost from the stored ledger, or removes it. */
@@ -123,7 +125,7 @@ export function createLedger(deps: {
 			recompute(balance.asset);
 		},
 		onFill(fill) {
-			const pair = store.instrument(fill.instrumentId);
+			const pair = store.instrument(environment, fill.instrumentId);
 			if (pair?.kind === "spot" && pair.quote === "USDT") void sync(pair);
 		},
 		stop() {

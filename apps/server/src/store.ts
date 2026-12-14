@@ -10,6 +10,9 @@ import type {
 	AccountSummary,
 	AverageCost,
 	Balance,
+	Environment,
+	EnvironmentInstrument,
+	EnvironmentPrice,
 	Fill,
 	Instrument,
 	InstrumentId,
@@ -26,7 +29,11 @@ export type StoreAccount = Omit<AccountSummary, "status">;
 export interface Store {
 	/** Every account starts `connecting`. */
 	setAccounts(accounts: readonly StoreAccount[]): void;
-	setInstruments(instruments: readonly Instrument[]): void;
+	/** Adds to or updates one environment's listing. */
+	setInstruments(
+		environment: Environment,
+		instruments: readonly Instrument[],
+	): void;
 	/** Emitted only when it changes. */
 	setStatus(accountId: string, status: AccountStatus): void;
 	/** Replaces the account's state; emits the whole state. */
@@ -36,7 +43,8 @@ export interface Store {
 	applyOrder(order: Order): void;
 	/** Emitted only; the ledger (ledger.ts) syncs the fills table from the venue. */
 	applyFill(fill: Fill): void;
-	applyPrice(price: PriceUpdate): void;
+	/** Prices are kept per environment: a live and a Demo feed share ids. */
+	applyPrice(environment: Environment, price: PriceUpdate): void;
 	/**
 	 * Sets or, with null, removes a spot holding's average cost. Emitted only
 	 * when it changes; dropped while the account has no snapshot.
@@ -52,14 +60,15 @@ export interface Store {
 		scope: Balance["scope"],
 		asset: string,
 	): Balance | null;
-	instrument(id: InstrumentId): Instrument | null;
+	/** The instrument as the environment lists it. */
+	instrument(environment: Environment, id: InstrumentId): Instrument | null;
 	state(): StateSnapshot;
-	/** The latest price of every instrument that has one. */
-	prices(): PriceUpdate[];
+	/** The latest price of every (environment, instrument) that has one. */
+	prices(): EnvironmentPrice[];
 	/**
 	 * The instruments whose price the account needs: its positions, its open
 	 * orders, and `<venue>:spot:<asset>USDT` for every spot balance other than
-	 * USDT when that instrument is known.
+	 * USDT when the account's environment lists that instrument.
 	 */
 	heldInstruments(accountId: string): InstrumentId[];
 	subscribe(listener: (message: ServerMessage) => void): () => void;
@@ -104,8 +113,9 @@ const isZero = (value: string) => !/[1-9]/.test(value);
 
 export function createStore(): Store {
 	const accounts = new Map<string, AccountState>();
-	const instruments = new Map<InstrumentId, Instrument>();
-	const prices = new Map<InstrumentId, PriceUpdate>();
+	const instruments = new Map<Environment, Map<InstrumentId, Instrument>>();
+	/** Key `${environment}|${instrumentId}`. */
+	const prices = new Map<string, EnvironmentPrice>();
 	const listeners = new Set<(message: ServerMessage) => void>();
 
 	function emit(message: ServerMessage): void {
@@ -141,18 +151,24 @@ export function createStore(): Store {
 		for (const b of a.snapshot.balances.values()) {
 			if (b.scope !== "spot" || b.asset === "USDT") continue;
 			const pair: InstrumentId = `${a.summary.venue}:spot:${b.asset}USDT`;
-			if (instruments.has(pair)) ids.add(pair);
+			if (instruments.get(a.summary.environment)?.has(pair)) ids.add(pair);
 		}
 		return [...ids];
 	}
 
 	function state(): StateSnapshot {
-		const referenced = new Set<InstrumentId>();
+		const referenced = new Map<Environment, Set<InstrumentId>>();
 		const snapshots: AccountSnapshot[] = [];
 		const averageCosts: AverageCost[] = [];
 		for (const [accountId, a] of accounts) {
 			if (a.snapshot === null) continue;
-			for (const id of held(accountId)) referenced.add(id);
+			const env = a.summary.environment;
+			let ids = referenced.get(env);
+			if (ids === undefined) {
+				ids = new Set();
+				referenced.set(env, ids);
+			}
+			for (const id of held(accountId)) ids.add(id);
 			for (const [asset, averageCost] of a.snapshot.costs) {
 				averageCosts.push({ accountId, asset, averageCost });
 			}
@@ -164,9 +180,16 @@ export function createStore(): Store {
 				fetchedAt: a.snapshot.fetchedAt,
 			});
 		}
+		const listed: EnvironmentInstrument[] = [];
+		for (const [environment, ids] of referenced) {
+			for (const id of ids) {
+				const instrument = instruments.get(environment)?.get(id);
+				if (instrument !== undefined) listed.push({ environment, instrument });
+			}
+		}
 		return {
 			accounts: [...accounts.values()].map((a) => a.summary),
-			instruments: [...referenced].flatMap((id) => instruments.get(id) ?? []),
+			instruments: listed,
 			snapshots,
 			averageCosts,
 		};
@@ -188,8 +211,13 @@ export function createStore(): Store {
 				});
 			}
 		},
-		setInstruments(list) {
-			for (const i of list) instruments.set(i.id, i);
+		setInstruments(environment, list) {
+			let map = instruments.get(environment);
+			if (map === undefined) {
+				map = new Map();
+				instruments.set(environment, map);
+			}
+			for (const i of list) map.set(i.id, i);
 		},
 		setStatus(accountId, status) {
 			const a = accounts.get(accountId);
@@ -272,11 +300,13 @@ export function createStore(): Store {
 		applyFill(fill) {
 			emit({ type: "fill", fill });
 		},
-		applyPrice(price) {
-			const current = prices.get(price.instrumentId);
+		applyPrice(environment, price) {
+			const key = `${environment}|${price.instrumentId}`;
+			const current = prices.get(key);
 			if (current !== undefined && price.ts < current.ts) return;
-			prices.set(price.instrumentId, price);
-			emit({ type: "price", ...price });
+			const next: EnvironmentPrice = { environment, ...price };
+			prices.set(key, next);
+			emit({ type: "price", ...next });
 		},
 		setAverageCost(accountId, asset, averageCost) {
 			const s = snapshotOf(accountId);
@@ -293,7 +323,8 @@ export function createStore(): Store {
 		},
 		balance: (accountId, scope, asset) =>
 			snapshotOf(accountId)?.balances.get(balanceKey(scope, asset)) ?? null,
-		instrument: (id) => instruments.get(id) ?? null,
+		instrument: (environment, id) =>
+			instruments.get(environment)?.get(id) ?? null,
 		state,
 		prices: () => [...prices.values()],
 		heldInstruments: held,

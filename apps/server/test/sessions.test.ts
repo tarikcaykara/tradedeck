@@ -211,7 +211,13 @@ describe("startSessions", () => {
 			ts: T0 + 1,
 		});
 		expect(t.store.prices()).toEqual([
-			{ instrumentId: BTC_PERP.id, price: "80500", kind: "mark", ts: T0 + 1 },
+			{
+				environment: DEMO.environment,
+				instrumentId: BTC_PERP.id,
+				price: "80500",
+				kind: "mark",
+				ts: T0 + 1,
+			},
 		]);
 	});
 
