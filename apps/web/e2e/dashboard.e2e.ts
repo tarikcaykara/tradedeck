@@ -139,11 +139,6 @@ test("A: every account and its data at 1440", async ({ page }) => {
 		/—/,
 	]);
 	await expect(holding("USDC").locator("td").nth(1)).toHaveText("5000");
-	await expect(
-		page.locator(
-			'.dt--holdings .dt-row[data-account="e2e-oneway"] td:nth-child(4)',
-		),
-	).toHaveText([/—/, /—/, /—/]);
 	// Valued once the BTCUSDT spot price arrives.
 	await expect(holding("BTC").locator("td").nth(2)).not.toContainText("—");
 
@@ -244,4 +239,21 @@ test("D: open orders and holdings show in full at 1440", async ({ page }) => {
 	if (trigger !== null && box !== null) {
 		expect(trigger.x + trigger.width).toBeLessThanOrEqual(box.x + box.width);
 	}
+});
+
+test("E: average cost shows only where the fills ledger covers the holding", async ({
+	page,
+}) => {
+	await openDesktop(page);
+	const avgCost = (asset: string) =>
+		page
+			.locator('.dt--holdings .dt-row[data-account="e2e-oneway"]')
+			.filter({ has: page.locator(".sym", { hasText: asset }) })
+			.locator("td")
+			.nth(3);
+	// The harness's BTCUSDT trade covers the holding; its USDCUSDT trade
+	// covers 999 of 5000 USDC; USDT has no pair.
+	await expect(avgCost("BTC")).toHaveText("80425.63");
+	await expect(avgCost("USDC")).toContainText("—");
+	await expect(avgCost("USDT")).toContainText("—");
 });

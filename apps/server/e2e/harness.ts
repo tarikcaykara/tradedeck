@@ -2,22 +2,25 @@
  * The server the end-to-end journeys run against (apps/web/playwright.config.ts,
  * docs/architecture.md §11): the real store, sessions and app of
  * `apps/server`, serving the built web app, with Binance adapters on the
- * Demo recordings and a local fake venue in place of Binance. Nothing here
- * reaches a venue or the keychain (hard rule 9).
+ * Demo recordings and a local fake venue in place of Binance, and a fills
+ * ledger in a temporary database. Nothing here reaches a venue or the
+ * keychain (hard rule 9).
  *
  * The fake venue answers the user streams' handshakes, sends a price tick per
  * subscribed market stream every second and pings every socket. Its control
  * routes cut an account's private streams (`POST /control/cut/<key>`, which
  * also refuses their reconnects and listen keys) and restore them
- * (`POST /control/restore/<key>`).
+ * (`POST /control/restore/<key>`). Spot trade lists (`myTrades`) come from
+ * `TRADES`, not from a recording.
  */
-import { existsSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { websocket } from "@hono/bun";
 import type { Fetch, Timers, WebSocketCtor } from "@tradedeck/adapter";
 import { BINANCE_STREAM_URLS, createBinanceAdapter } from "@tradedeck/binance";
 import type { Credential } from "@tradedeck/core";
-import type { AccountRow } from "@tradedeck/db";
+import { type AccountRow, insertAccount, openDb } from "@tradedeck/db";
 import type { ServerWebSocket } from "bun";
 import {
 	loadScenario,
@@ -69,6 +72,53 @@ const VENUE_KEY: Record<string, string> = {
 const CREDENTIAL: Credential = { kind: "hmac", apiKey: "k", secret: "s" };
 
 /**
+ * `myTrades` rows (Binance's shape) per venue key and symbol. The BTC trade
+ * covers the recorded 0.00011988 BTC (0.00012 bought, a 0.00000012 BTC fee):
+ * average cost 80425.63. The USDC trade covers 999 of the 5000 USDC: "—".
+ */
+const TRADES: Record<
+	string,
+	Record<string, ReadonlyArray<{ id: number } & Record<string, unknown>>>
+> = {
+	oneway: {
+		BTCUSDT: [
+			{
+				symbol: "BTCUSDT",
+				id: 1,
+				orderId: 1,
+				orderListId: -1,
+				price: "80345.20000000",
+				qty: "0.00012000",
+				quoteQty: "9.64142400",
+				commission: "0.00000012",
+				commissionAsset: "BTC",
+				time: 1792865224000,
+				isBuyer: true,
+				isMaker: false,
+				isBestMatch: true,
+			},
+		],
+		USDCUSDT: [
+			{
+				symbol: "USDCUSDT",
+				id: 1,
+				orderId: 1,
+				orderListId: -1,
+				price: "1.00010000",
+				qty: "1000.00000000",
+				quoteQty: "1000.10000000",
+				commission: "1.00000000",
+				commissionAsset: "USDC",
+				time: 1792865224000,
+				isBuyer: true,
+				isMaker: false,
+				isBestMatch: true,
+			},
+		],
+	},
+};
+
+/**
  * Backoff, the subscribe timeout, the heartbeat and the price control
  * interval run at a tenth of their time; the 30-minute keepalive and the
  * 23-hour rotation keep theirs.
@@ -97,7 +147,13 @@ function venueFetch(key: string): Fetch {
 	const recorded = replays.get(key);
 	if (recorded === undefined) throw new Error(`e2e: no scenario ${key}`);
 	return async (url, init) => {
-		if (new URL(url).pathname !== "/fapi/v1/listenKey") {
+		const { pathname, searchParams } = new URL(url);
+		if (pathname === "/api/v3/myTrades") {
+			const rows = TRADES[key]?.[searchParams.get("symbol") ?? ""] ?? [];
+			const fromId = Number(searchParams.get("fromId"));
+			return Response.json(rows.filter((r) => r.id >= fromId));
+		}
+		if (pathname !== "/fapi/v1/listenKey") {
 			return recorded.fetch(url, init);
 		}
 		if (blocked.has(key)) return new Response("e2e cut", { status: 503 });
@@ -233,6 +289,10 @@ setInterval(() => {
 	for (const ws of sockets) ws.ping();
 }, 500);
 
+const dbDir = mkdtempSync(join(tmpdir(), "tradedeck-e2e-"));
+const db = openDb(join(dbDir, "tradedeck.db"));
+for (const a of ACCOUNTS) insertAccount(db, a);
+
 const store = createStore();
 store.setAccounts(ACCOUNTS);
 const sessions = startSessions({
@@ -252,6 +312,7 @@ const sessions = startSessions({
 			timers: FAST_TIMERS,
 		});
 	},
+	db,
 	store,
 	log,
 });
@@ -268,6 +329,8 @@ log(`app on http://127.0.0.1:${APP_PORT}, fake venue on ${VENUE_PORT}`);
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
 	process.on(signal, () => {
 		sessions.stop();
+		db.$client.close();
+		rmSync(dbDir, { recursive: true, force: true });
 		void server.stop(true);
 		void venue.stop(true);
 		process.exit(0);
