@@ -233,7 +233,9 @@ interface ExchangeAdapter {
     onError(err: Error): void;              // recovered or retried failures; for logs, no credentials
   }): () => void;                                         // returns unsubscribe
   subscribePrices(instrumentIds: InstrumentId[], onPrice: (p: PriceUpdate) => void): () => void;
-  fetchFills(instrumentId: InstrumentId, sinceTs: number): Promise<Fill[]>;
+  // Every fill of one instrument newer than `since` (the newest fill the caller holds), oldest
+  // first; `since` null: every fill the venue still serves. May repeat fills at `since.ts`.
+  fetchFills(instrumentId: InstrumentId, since: Pick<Fill, 'venueTradeId' | 'ts'> | null): Promise<Fill[]>;
 
   // ── M2: trade ─────────────────────────────────────────────────────────
   placeOrder(req: OrderRequest): Promise<OrderAck>;
@@ -289,12 +291,6 @@ interface KindCapabilities {
   conditionalOrders: 'inline' | 'separate_api' | 'none';
 }
 
-// The members M1 has implemented so far; it widens to ExchangeAdapter once
-// fetchFills (M1 issue 12) lands.
-type BinanceAdapter = Pick<ExchangeAdapter,
-  'venue' | 'capabilities' | 'verifyCredential' | 'loadInstruments' | 'fetchSnapshot' | 'subscribe'
-  | 'subscribePrices'>;
-
 declare function createBinanceAdapter(opts: {
   accountId: string;              // stamped on every balance, position and order
   environment: Environment;
@@ -303,7 +299,7 @@ declare function createBinanceAdapter(opts: {
   WebSocket?: WebSocketCtor;      // injected in tests
   now?: () => number;             // injected clock
   timers?: Timers;                // injected with the clock; default systemTimers
-}): BinanceAdapter;
+}): ExchangeAdapter;
 ```
 
 Binance values:
@@ -411,10 +407,14 @@ venue: base URLs, the API-key header and the server-time endpoint come from the 
   - instruments load once per environment;
   - `subscribe()` feeds the store;
   - price subscriptions follow the account's held set: its positions, its open orders, and
-    `<asset>USDT` for each spot balance other than USDT whose instrument is known.
+    `<asset>USDT` for each spot balance other than USDT whose instrument is known;
+  - the fills ledger (`apps/server/src/ledger.ts`, §10) follows the snapshot, balance and fill
+    callbacks.
 - The store (`apps/server/src/store.ts`) applies the rules above to balances, positions and orders
   alike (each carries `updatedAt`). A balance whose total is zero is removed. Fills are only
-  forwarded; the ledger (M1 issue 12) stores them.
+  forwarded; the ledger syncs the `fills` table from the venue. The store also keeps each covered
+  spot holding's average cost: a snapshot keeps the costs of the spot holdings it still has, and a
+  removed spot balance drops its cost without a message of its own.
 - The UI shows per-account status and a "stale" badge on every row of an account that has data and
   is not `live`, and on every row of every account with data while the browser has lost the
   server.
@@ -431,6 +431,7 @@ parses what it receives with the same schemas.
     accounts: { id: string; label: string; venue: Venue; environment: Environment; status: AccountStatus }[];
     instruments: Instrument[];        // only instruments referenced by the snapshots
     snapshots: AccountSnapshot[];
+    averageCosts: { accountId: string; asset: string; averageCost: string }[];  // covered spot holdings only
   }
   ```
 
@@ -444,7 +445,8 @@ parses what it receives with the same schemas.
     | { type: 'order'; order: Order }
     | { type: 'fill'; fill: Fill }
     | ({ type: 'price' } & PriceUpdate)
-    | { type: 'account_status'; accountId: string; status: AccountStatus };
+    | { type: 'account_status'; accountId: string; status: AccountStatus }
+    | { type: 'average_cost'; accountId: string; asset: string; averageCost: string | null };  // null removes
   ```
 
 - On connect, `/ws` sends the snapshot, then the latest price of every instrument that has one,
@@ -453,8 +455,9 @@ parses what it receives with the same schemas.
 - The web app (`apps/web/src/state/`) keeps this state in a Zustand store with per-field
   selectors; it has no other data source in M1. It parses every message with
   `ServerMessageSchema` and logs and drops one that fails; a closed socket reconnects after
-  1 s, 2 s, 4 s … up to 10 s, and the snapshot sent on connect replaces the state. Order intents
-  (M2) are REST `POST`s whose results arrive back over `/ws`.
+  1 s, 2 s, 4 s … up to 10 s, and the snapshot sent on connect replaces the state. It mirrors the
+  server store's removal rules, including that a zero spot balance drops that asset's average
+  cost. Order intents (M2) are REST `POST`s whose results arrive back over `/ws`.
 - The positions view shows a TP/SL order on the position it protects: a conditional derivatives
   order on the same instrument and position side, on the closing side. Every other open order is
   in the orders table, which counts the ones shown on position cards.
@@ -613,10 +616,24 @@ recommended whenever the user has a static IP.
     PK(account_id, instrument_id, venue_trade_id))`
 - M2 adds `order_intents`; M3 adds `accounts.trading_enabled`.
 - `insertFills()` is the only write path for `fills`: a fill whose key is already stored is
-  skipped, never overwritten (venue trades are immutable).
+  skipped, never overwritten (venue trades are immutable). `listFills()` reads one account and
+  instrument in ledger order (time, then venue trade id, a shorter id first, so numeric ids sort
+  as numbers); `latestFill()` is the last of them, where a sync resumes.
 - The own fills ledger exists because Binance keeps futures trade and income history for only 3
-  months and has no spot average-cost endpoint. Spot average cost is `null` unless the ledger
-  quantity equals the balance within one step.
+  months and has no spot average-cost endpoint. In M1 it holds spot fills only: each spot asset's
+  `<asset>USDT` pair (`apps/server/src/ledger.ts`).
+  - **Sync:** `fetchFills(pair, latestFill(…))`, inserted in pages of 1000. A snapshot syncs every
+    spot holding's pair; a stream fill on a spot USDT pair syncs that pair. Triggers during a
+    running sync of the same pair coalesce into one more pass. A failed fetch is logged, keeps the
+    stored ledger and waits for the next trigger. A stream fill is never stored directly: it
+    would move the resume point past history not yet fetched.
+  - **Average cost** (`averageCost()` in core): fills in ledger order; a buy adds its quantity
+    minus a fee paid in the base asset, and qty × price plus a fee paid in the quote asset to the
+    cost; a sell (plus a base-asset fee) leaves at the current average; a sell beyond the ledger
+    quantity empties it; a fee in a third asset (BNB) is left out. The result is rounded half-up
+    onto the pair's price grid, and it is `null` ("—") unless the ledger quantity differs from
+    the balance total by less than one `qtyRule.step`. It is recomputed after every sync and
+    every spot balance change.
 - No credential, listenKey or signature is ever written to the database.
 
 ## 11. Testing
@@ -632,7 +649,8 @@ Workflow for every issue (`CLAUDE.md`, Workflow):
    (`apps/web/e2e/*.e2e.ts`, `bun run e2e`) against `apps/server/e2e/harness.ts`: the real store,
    sessions and app, Binance adapters replaying the Demo recordings, a local `Bun.serve` venue
    that answers the stream handshakes, ticks prices and can cut and restore an account's private
-   streams, and timers scaled to a tenth (`docs/decisions.md`, 2026-12-04).
+   streams, and timers scaled to a tenth (`docs/decisions.md`, 2026-12-04). The harness answers
+   spot `myTrades` from fixed rows and keeps the fills ledger in a temporary database.
 3. Each implementation milestone (M1–M4) ends with a manual smoke run against Binance Demo on the
    owner's machine and Demo account: the owner does the interactive steps (adding the key, acting
    in the Binance UI), and Claude runs the non-interactive checks.
