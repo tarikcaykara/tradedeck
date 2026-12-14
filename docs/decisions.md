@@ -648,3 +648,30 @@ history before them has to come from REST.
   (trade, then balance) does not flash "—"; a balance that arrives before its trade still does
   until the sync lands. A failed sync recomputes from the stored ledger too, so a holding it no
   longer covers shows "—".
+
+## 2026-12-14 — Instruments and prices per environment
+
+**Context:** The M1 smoke run (#64) ran a live and a Demo account side by side for the first time.
+An instrument id (`binance:spot:BTCUSDT`) names no environment, so the server store and the web
+store kept one price and one instrument per id: the live and the Demo price feeds overwrote each
+other, and so did the two environments' instrument lists. Demo prices track live within a few
+USDT, but nothing guarantees that Demo's instrument rules match live's, and M2 rounds orders with
+them.
+
+**Decision:**
+- Instrument ids stay environment-free: they name a venue market, and the `fills` table and every
+  domain type keep them. The environment comes from the account.
+- The server keeps instruments and prices per environment; a session stores its instruments and
+  prices under its account's environment, and the held set and the fills ledger read that
+  environment's list.
+- Protocol: `StateSnapshot.instruments` is `{ environment, instrument }[]`, and the `price`
+  message carries `environment`. The domain `PriceUpdate` is unchanged: an adapter is bound to one
+  environment.
+- The web store keys instruments and prices by environment and instrument id; holdings and
+  positions read their account's environment. The header ticker shows live prices when there are
+  any, else Demo's, tagged DEMO.
+
+**Consequences:**
+- Two accounts of one environment still share that environment's prices and instruments, as
+  before.
+- M2's order rounding reads the instrument of the account's own environment.

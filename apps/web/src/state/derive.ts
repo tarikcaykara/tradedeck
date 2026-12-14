@@ -2,6 +2,8 @@
 import {
 	type AccountSummary,
 	type Balance,
+	type Environment,
+	type EnvironmentPrice,
 	type InstrumentId,
 	notional,
 	type Order,
@@ -147,12 +149,39 @@ export function futuresUsdt(data: AccountData): string {
 	return data.balances["derivs|USDT"]?.total ?? "0";
 }
 
-/** Every spot last price, by symbol; the header ticker. */
+/**
+ * The key of `s.prices` and `s.instruments`: a live and a Demo account share
+ * instrument ids, so a market is an environment plus an instrument.
+ */
+export const marketKey = (
+	environment: Environment,
+	instrumentId: InstrumentId,
+): string => `${environment}|${instrumentId}`;
+
+/** The header ticker: live spot last prices when there are any, else Demo's. */
+export function headerTicker(
+	prices: Readonly<Record<string, EnvironmentPrice>>,
+): {
+	environment: Environment;
+	ticker: Array<{ symbol: string; price: string }>;
+} {
+	const live = spotTicker(prices, "live");
+	if (live.length > 0) return { environment: "live", ticker: live };
+	return { environment: "demo", ticker: spotTicker(prices, "demo") };
+}
+
+/** One environment's spot last prices, by symbol. */
 export function spotTicker(
-	prices: Readonly<Record<string, PriceUpdate>>,
+	prices: Readonly<Record<string, EnvironmentPrice>>,
+	environment: Environment,
 ): Array<{ symbol: string; price: string }> {
 	return Object.values(prices)
-		.filter((p) => p.kind === "last" && p.instrumentId.includes(":spot:"))
+		.filter(
+			(p) =>
+				p.environment === environment &&
+				p.kind === "last" &&
+				p.instrumentId.includes(":spot:"),
+		)
 		.map((p) => ({
 			symbol: parseInstrumentId(p.instrumentId).symbol,
 			price: p.price,

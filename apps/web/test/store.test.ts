@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { ServerMessage } from "@tradedeck/core";
+import { marketKey } from "../src/state/derive.ts";
 import { createDeckStore } from "../src/state/store.ts";
 import {
 	BTC_PERP,
@@ -7,6 +8,8 @@ import {
 	balance,
 	HEDGE,
 	INSTRUMENTS,
+	inEnvironment,
+	LIVE,
 	ONEWAY,
 	order,
 	position,
@@ -22,7 +25,7 @@ function setup() {
 		type: "snapshot",
 		state: {
 			accounts: [ONEWAY, HEDGE],
-			instruments: INSTRUMENTS,
+			instruments: inEnvironment("demo", INSTRUMENTS),
 			snapshots: [
 				snapshot(ONEWAY.id, {
 					balances: [balance("BTC", "0.00011988")],
@@ -51,7 +54,7 @@ describe("deck store", () => {
 			type: "snapshot",
 			state: {
 				accounts: [ONEWAY],
-				instruments: [BTC_SPOT],
+				instruments: inEnvironment("demo", [BTC_SPOT]),
 				snapshots: [
 					snapshot(ONEWAY.id, { balances: [balance("BTC", "0.00011988")] }),
 				],
@@ -60,12 +63,14 @@ describe("deck store", () => {
 		});
 		const s = store.getState();
 		expect(s.accounts).toEqual([ONEWAY]);
-		expect(s.instruments).toEqual({ [BTC_SPOT.id]: BTC_SPOT });
+		expect(s.instruments).toEqual({
+			[marketKey("demo", BTC_SPOT.id)]: BTC_SPOT,
+		});
 		expect(s.data[ONEWAY.id]?.balances).toEqual({
 			"spot|BTC": balance("BTC", "0.00011988"),
 		});
 		expect(s.data[ONEWAY.id]?.fetchedAt).toBe(T0);
-		expect(s.prices).toEqual({ [BTC_PERP.id]: p });
+		expect(s.prices).toEqual({ [marketKey("demo", BTC_PERP.id)]: p });
 	});
 
 	test("a second snapshot drops an account absent from it", () => {
@@ -169,8 +174,44 @@ describe("deck store", () => {
 		const { apply, state } = setup();
 		apply({ type: "price", ...price(BTC_PERP.id, "2", T0 + 10) });
 		apply({ type: "price", ...price(BTC_PERP.id, "1", T0 + 5) });
-		expect(state().prices[BTC_PERP.id]).toEqual(
+		expect(state().prices[marketKey("demo", BTC_PERP.id)]).toEqual(
 			price(BTC_PERP.id, "2", T0 + 10),
+		);
+	});
+
+	test("a live and a Demo price of one instrument id sit side by side", () => {
+		const { apply, state } = setup();
+		const live = price(BTC_SPOT.id, "81000", T0, "live");
+		const demo = price(BTC_SPOT.id, "80001.5", T0 + 10, "demo");
+		apply({ type: "price", ...live });
+		apply({ type: "price", ...demo });
+		expect(state().prices[marketKey("live", BTC_SPOT.id)]).toEqual(live);
+		expect(state().prices[marketKey("demo", BTC_SPOT.id)]).toEqual(demo);
+		// A newer Demo tick does not replace the live one.
+		apply({ type: "price", ...price(BTC_SPOT.id, "80002", T0 + 20, "demo") });
+		expect(state().prices[marketKey("live", BTC_SPOT.id)]).toEqual(live);
+	});
+
+	test("a live and a Demo instrument list do not overwrite each other", () => {
+		const { apply, state } = setup();
+		const liveBtc = { ...BTC_SPOT, symbol: "LIVEBTC" };
+		apply({
+			type: "snapshot",
+			state: {
+				accounts: [ONEWAY, LIVE],
+				instruments: [
+					...inEnvironment("demo", [BTC_SPOT]),
+					...inEnvironment("live", [liveBtc]),
+				],
+				snapshots: [snapshot(ONEWAY.id), snapshot(LIVE.id)],
+				averageCosts: [],
+			},
+		});
+		expect(state().instruments[marketKey("demo", BTC_SPOT.id)]).toEqual(
+			BTC_SPOT,
+		);
+		expect(state().instruments[marketKey("live", BTC_SPOT.id)]).toEqual(
+			liveBtc,
 		);
 	});
 

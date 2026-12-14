@@ -17,6 +17,7 @@ import {
 	fill,
 	flush,
 	INSTRUMENTS,
+	LIVE,
 	snapshot,
 	T0,
 	testDb,
@@ -46,7 +47,7 @@ function setup(
 	const database = testDb([DEMO]);
 	const store = createStore();
 	store.setAccounts([DEMO]);
-	store.setInstruments(INSTRUMENTS);
+	store.setInstruments(DEMO.environment, INSTRUMENTS);
 	const snap = snapshot({ balances, positions: [], openOrders: [] });
 	store.applySnapshot(snap);
 	const sent: ServerMessage[] = [];
@@ -56,6 +57,7 @@ function setup(
 	const ledger = createLedger({
 		accountId: DEMO.id,
 		venue: DEMO.venue,
+		environment: DEMO.environment,
 		db: database.db,
 		adapter: {
 			fetchFills(instrumentId, since) {
@@ -138,6 +140,44 @@ describe("createLedger", () => {
 		]);
 		t.ledger.onSnapshot(t.snap);
 		expect(t.requests.map((r) => r.instrumentId)).toEqual([BTC_SPOT.id]);
+	});
+
+	test("a live account's ledger does not sync a pair only the Demo environment lists", () => {
+		const database = testDb([LIVE]);
+		const store = createStore();
+		store.setAccounts([LIVE]);
+		store.setInstruments("demo", INSTRUMENTS);
+		const snap = {
+			...snapshot({
+				balances: [balance("BTC", "0.5")],
+				positions: [],
+				openOrders: [],
+			}),
+			accountId: LIVE.id,
+		};
+		store.applySnapshot(snap);
+		const requests: InstrumentId[] = [];
+		const ledger = createLedger({
+			accountId: LIVE.id,
+			venue: LIVE.venue,
+			environment: LIVE.environment,
+			db: database.db,
+			adapter: {
+				fetchFills(instrumentId) {
+					requests.push(instrumentId);
+					return Promise.resolve([]);
+				},
+			},
+			store,
+			say: () => {},
+		});
+		cleanups.push(() => {
+			ledger.stop();
+			database.close();
+		});
+		ledger.onSnapshot(snap);
+		ledger.onFill(fill("1", "buy", "0.1", "80000"));
+		expect(requests).toEqual([]);
 	});
 
 	test("the next sync resumes after the newest stored fill and repeated fills are stored once", async () => {

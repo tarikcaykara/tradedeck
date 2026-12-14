@@ -199,7 +199,7 @@ interface AccountSnapshot {
   fetchedAt: number;
 }
 
-interface PriceUpdate {                     // subscribePrices callback and the `price` message
+interface PriceUpdate {                     // subscribePrices callback; the `price` message adds `environment`
   instrumentId: InstrumentId;
   price: string;
   kind: 'mark' | 'last';                    // futures mark, spot last
@@ -401,13 +401,17 @@ venue: base URLs, the API-key header and the server-time endpoint come from the 
   and a reconnect resubscribes the current set (`docs/venues/binance.md`, Price streams). uPnL is
   recomputed in core from the mark stream: long `(mark − entry) × size`, short
   `(entry − mark) × size`. Spot holding value is `total × last`.
+- Instruments and prices are kept per environment. An instrument id names no environment, and a
+  live and a Demo account hold the same ids (`binance:spot:BTCUSDT`) with their own prices and
+  instrument rules (`docs/decisions.md`, 2026-12-14).
 - Server sessions (`apps/server/src/sessions.ts`), one per account:
   - the credential comes from the keychain; a missing or unreadable entry leaves the account
     `down` and is logged, and no adapter is built;
-  - instruments load once per environment;
+  - instruments load once per environment and are stored under it;
   - `subscribe()` feeds the store;
   - price subscriptions follow the account's held set: its positions, its open orders, and
-    `<asset>USDT` for each spot balance other than USDT whose instrument is known;
+    `<asset>USDT` for each spot balance other than USDT whose instrument its environment lists;
+    each price is stored under the account's environment;
   - the fills ledger (`apps/server/src/ledger.ts`, §10) follows the snapshot, balance and fill
     callbacks.
 - The store (`apps/server/src/store.ts`) applies the rules above to balances, positions and orders
@@ -429,7 +433,7 @@ parses what it receives with the same schemas.
   ```ts
   interface StateSnapshot {
     accounts: { id: string; label: string; venue: Venue; environment: Environment; status: AccountStatus }[];
-    instruments: Instrument[];        // only instruments referenced by the snapshots
+    instruments: { environment: Environment; instrument: Instrument }[];  // only those the snapshots reference, per environment
     snapshots: AccountSnapshot[];
     averageCosts: { accountId: string; asset: string; averageCost: string }[];  // covered spot holdings only
   }
@@ -444,20 +448,22 @@ parses what it receives with the same schemas.
     | { type: 'position'; position: Position }
     | { type: 'order'; order: Order }
     | { type: 'fill'; fill: Fill }
-    | ({ type: 'price' } & PriceUpdate)
+    | ({ type: 'price'; environment: Environment } & PriceUpdate)
     | { type: 'account_status'; accountId: string; status: AccountStatus }
     | { type: 'average_cost'; accountId: string; asset: string; averageCost: string | null };  // null removes
   ```
 
-- On connect, `/ws` sends the snapshot, then the latest price of every instrument that has one,
-  then deltas. Every message is checked against `ServerMessageSchema` first; one that fails is
-  logged and never sent.
+- On connect, `/ws` sends the snapshot, then the latest price of every instrument that has one
+  in each environment, then deltas. Every message is checked against `ServerMessageSchema`
+  first; one that fails is logged and never sent.
 - The web app (`apps/web/src/state/`) keeps this state in a Zustand store with per-field
   selectors; it has no other data source in M1. It parses every message with
   `ServerMessageSchema` and logs and drops one that fails; a closed socket reconnects after
   1 s, 2 s, 4 s … up to 10 s, and the snapshot sent on connect replaces the state. It mirrors the
   server store's removal rules, including that a zero spot balance drops that asset's average
-  cost. Order intents (M2) are REST `POST`s whose results arrive back over `/ws`.
+  cost, and keys instruments and prices by environment and instrument id; each row reads its
+  account's environment. The header's spot ticker shows live prices when there are any, else
+  Demo's, tagged DEMO. Order intents (M2) are REST `POST`s whose results arrive back over `/ws`.
 - The positions view shows a TP/SL order on the position it protects: a conditional derivatives
   order on the same instrument and position side, on the closing side. Every other open order is
   in the orders table, which counts the ones shown on position cards.

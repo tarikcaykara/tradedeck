@@ -41,7 +41,7 @@ afterEach(() => {
 function start(staticRoot?: string): Running {
 	const store = createStore();
 	store.setAccounts([DEMO]);
-	store.setInstruments(INSTRUMENTS);
+	store.setInstruments("demo", INSTRUMENTS);
 	const logs: string[] = [];
 	let app: Hono | undefined;
 	server = Bun.serve({
@@ -169,12 +169,12 @@ describe("/ws", () => {
 			kind: "mark",
 			ts: T0 + 1,
 		} as const;
-		r.store.applyPrice(mark);
+		r.store.applyPrice("demo", mark);
 		const c = client(r.url);
 		await c.until(2);
 		expect(c.messages).toEqual([
 			{ type: "snapshot", state: r.store.state() },
-			{ type: "price", ...mark },
+			{ type: "price", environment: "demo", ...mark },
 		]);
 		r.store.applyPosition(position("0.02", T0 + 5));
 		r.store.setStatus(DEMO.id, "live");
@@ -190,7 +190,7 @@ describe("/ws", () => {
 		const r = start();
 		const c = client(r.url);
 		await c.until(1);
-		r.store.applyPrice({
+		r.store.applyPrice("demo", {
 			instrumentId: BTC_PERP.id,
 			price: "-1",
 			kind: "mark",

@@ -3,6 +3,7 @@ import type { AccountHandlers } from "@tradedeck/adapter";
 import type {
 	Credential,
 	Fill,
+	Instrument,
 	InstrumentId,
 	InstrumentKind,
 	PriceUpdate,
@@ -31,6 +32,8 @@ const HMAC: Credential = { kind: "hmac", apiKey: "k", secret: "s" };
 
 interface FakeOptions {
 	instrumentsFail?: boolean;
+	/** What `loadInstruments` returns; default `INSTRUMENTS`. */
+	instruments?: Instrument[];
 	/** An instrument `subscribePrices` refuses, as Binance does an unsupported one. */
 	refuse?: InstrumentId;
 	/** What `fetchFills` returns per instrument; none for the others. */
@@ -62,7 +65,7 @@ function fakeAdapter(opts: FakeOptions = {}): FakeAdapter {
 		async loadInstruments(_kinds: InstrumentKind[]) {
 			calls.loadInstruments++;
 			if (opts.instrumentsFail) throw new Error("exchangeInfo down");
-			return INSTRUMENTS;
+			return opts.instruments ?? INSTRUMENTS;
 		},
 		subscribe(h) {
 			handlers = h;
@@ -111,6 +114,8 @@ function setup(
 		accounts?: AccountRow[];
 		credentials?: Record<string, Credential | Error>;
 		adapter?: FakeOptions;
+		/** Per account; overrides `adapter`. */
+		adapters?: Record<string, FakeOptions>;
 	} = {},
 ) {
 	const accounts = opts.accounts ?? [DEMO];
@@ -130,7 +135,7 @@ function setup(
 			},
 		},
 		adapterFor: (account) => {
-			const fake = fakeAdapter(opts.adapter);
+			const fake = fakeAdapter(opts.adapters?.[account.id] ?? opts.adapter);
 			fakes.set(account.id, fake);
 			return fake.adapter;
 		},
@@ -211,7 +216,13 @@ describe("startSessions", () => {
 			ts: T0 + 1,
 		});
 		expect(t.store.prices()).toEqual([
-			{ instrumentId: BTC_PERP.id, price: "80500", kind: "mark", ts: T0 + 1 },
+			{
+				environment: DEMO.environment,
+				instrumentId: BTC_PERP.id,
+				price: "80500",
+				kind: "mark",
+				ts: T0 + 1,
+			},
 		]);
 	});
 
@@ -242,6 +253,45 @@ describe("startSessions", () => {
 			0,
 		);
 		expect(loads).toBe(2);
+	});
+
+	test("a live and a Demo session keep instruments and prices under their own environment", async () => {
+		const liveBtc: Instrument = { ...BTC_SPOT, minNotional: "123.45" };
+		const t = setup({
+			accounts: [DEMO, LIVE],
+			adapters: { [LIVE.id]: { instruments: [liveBtc] } },
+		});
+		await t.sessions.started;
+		expect(t.store.instrument("live", BTC_SPOT.id)).toEqual(liveBtc);
+		expect(t.store.instrument("demo", BTC_SPOT.id)).toEqual(BTC_SPOT);
+
+		const spotOnly = snapshot({ positions: [], openOrders: [] });
+		t.fake(DEMO.id).handlers().onSnapshot(spotOnly);
+		t.fake(LIVE.id)
+			.handlers()
+			.onSnapshot({ ...spotOnly, accountId: LIVE.id });
+		const feed = (id: string) => {
+			const onPrice = t.fake(id).prices.get(BTC_SPOT.id);
+			if (onPrice === undefined) throw new Error(`${id}: no BTCUSDT feed`);
+			return onPrice;
+		};
+		const last = (p: string): PriceUpdate => ({
+			instrumentId: BTC_SPOT.id,
+			price: p,
+			kind: "last",
+			ts: T0 + 1,
+		});
+		feed(LIVE.id)(last("81000"));
+		feed(DEMO.id)(last("80000"));
+		expect(
+			t.store
+				.prices()
+				.map((p) => [p.environment, p.price])
+				.sort(),
+		).toEqual([
+			["demo", "80000"],
+			["live", "81000"],
+		]);
 	});
 
 	test("failed instruments are logged and the account still streams", async () => {

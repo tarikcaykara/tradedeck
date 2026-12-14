@@ -77,7 +77,7 @@ export function startSessions(deps: {
 			instruments.set(account.environment, load);
 		}
 		const list = await load;
-		if (list !== null) store.setInstruments(list);
+		if (list !== null) store.setInstruments(account.environment, list);
 		if (stopped) return;
 
 		const prices = new Map<InstrumentId, () => void>();
@@ -95,7 +95,9 @@ export function startSessions(deps: {
 				try {
 					prices.set(
 						id,
-						adapter.subscribePrices([id], (p) => store.applyPrice(p)),
+						adapter.subscribePrices([id], (p) =>
+							store.applyPrice(account.environment, p),
+						),
 					);
 				} catch (e) {
 					say(`prices: ${message(e)}`);
@@ -106,6 +108,7 @@ export function startSessions(deps: {
 		const ledger = createLedger({
 			accountId: account.id,
 			venue: account.venue,
+			environment: account.environment,
 			db: deps.db,
 			adapter,
 			store,

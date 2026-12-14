@@ -14,15 +14,16 @@ import type {
 	AccountSummary,
 	AverageCost,
 	Balance,
+	EnvironmentPrice,
 	Instrument,
 	Order,
 	OrderStatus,
 	Position,
-	PriceUpdate,
 	ServerMessage,
 } from "@tradedeck/core";
 import { useStore } from "zustand";
 import { createStore, type StoreApi } from "zustand/vanilla";
+import { marketKey } from "./derive.ts";
 import { isZero } from "./format.ts";
 
 export type View = "accounts" | "positions" | "orders" | "holdings";
@@ -44,10 +45,12 @@ export interface DeckState {
 	connection: Connection;
 	/** `null` until the first snapshot. */
 	accounts: AccountSummary[] | null;
+	/** Key `marketKey(environment, instrumentId)`. */
 	instruments: Record<string, Instrument>;
 	/** Absent: no snapshot for that account yet. */
 	data: Record<string, AccountData>;
-	prices: Record<string, PriceUpdate>;
+	/** Key `marketKey(environment, instrumentId)`: a live and a Demo price never share a row. */
+	prices: Record<string, EnvironmentPrice>;
 	/** The phone layout's visible section. */
 	view: View;
 	setConnection(c: Connection): void;
@@ -125,7 +128,9 @@ function reduce(
 	switch (m.type) {
 		case "snapshot": {
 			const instruments = { ...s.instruments };
-			for (const i of m.state.instruments) instruments[i.id] = i;
+			for (const e of m.state.instruments) {
+				instruments[marketKey(e.environment, e.instrument.id)] = e.instrument;
+			}
 			return {
 				accounts: m.state.accounts,
 				instruments,
@@ -177,13 +182,14 @@ function reduce(
 		case "average_cost":
 			return patch(m.accountId, "averageCosts", m.asset, m.averageCost);
 		case "price": {
-			const current = s.prices[m.instrumentId];
+			const key = marketKey(m.environment, m.instrumentId);
+			const current = s.prices[key];
 			if (current !== undefined && m.ts < current.ts) return s;
-			const { instrumentId, price, kind, ts } = m;
+			const { environment, instrumentId, price, kind, ts } = m;
 			return {
 				prices: {
 					...s.prices,
-					[instrumentId]: { instrumentId, price, kind, ts },
+					[key]: { environment, instrumentId, price, kind, ts },
 				},
 			};
 		}
@@ -221,7 +227,7 @@ export const deck = createDeckStore();
 
 /**
  * Selects from the app's store. A selector returns stored references only
- * (`s.data[id]`, `s.prices[id]`); derive anything else with `useMemo`, since a
+ * (`s.data[id]`, `s.prices[key]`); derive anything else with `useMemo`, since a
  * fresh object on every call makes React re-render forever.
  */
 export function useDeck<T>(selector: (s: DeckState) => T): T {

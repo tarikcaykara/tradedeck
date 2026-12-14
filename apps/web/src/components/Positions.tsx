@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import {
 	isStale,
 	liveMark,
+	marketKey,
 	positionKey,
 	protectiveLabel,
 	sortedPositions,
@@ -88,8 +89,9 @@ function PositionCard(props: {
 	stale: boolean;
 }) {
 	const { account, position: p } = props;
-	const mark = useDeck((s) => s.prices[p.instrumentId]);
-	const instrument = useDeck((s) => s.instruments[p.instrumentId]);
+	const key = marketKey(account.environment, p.instrumentId);
+	const mark = useDeck((s) => s.prices[key]);
+	const instrument = useDeck((s) => s.instruments[key]);
 	const live = useMemo(() => liveMark(p, mark), [p, mark]);
 	const { symbol, kind } = parseInstrumentId(p.instrumentId);
 	const pnl = signed(live.unrealizedPnl);
