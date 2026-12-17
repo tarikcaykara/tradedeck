@@ -111,6 +111,8 @@ issue. Each issue's blockers are also set as GitHub issue dependencies ("blocked
   merges each M2 PR (`CLAUDE.md`, Owner-review PRs).
 - Scope choices (`docs/decisions.md`, 2026-12-17): futures TP/SL in the ticket only for market
   entries; cancel-all spares the TP/SL shown on position cards.
+- M2 ends with a Demo smoke run on the owner's machine (`CLAUDE.md`, Test flow); as with M1's
+  (#65), its record issue is opened when the run happens.
 
 **Done when** every action works end-to-end from the UI on Demo, the server refuses every order
 action on a `live` account, and a test proves that an injected unknown outcome (503) leads to
