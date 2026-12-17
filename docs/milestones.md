@@ -71,8 +71,8 @@ so each Demo lag is about 0.28 s longer than listed.
   status change, and the owner saw stale badges; when it came back, each returned to `live` with a
   fresh snapshot.
 
-The run also found that a live and a Demo account share price and instrument keys (#64); M1 closes
-once that is fixed.
+The run also found that a live and a Demo account share price and instrument keys (#64); #67 fixed
+it on 2026-12-14, which closed M1.
 
 ## M2 — Trading on Binance Demo
 
@@ -81,6 +81,36 @@ once that is fixed.
 - Partial close (25 / 50 / 75 / 100 %), close-all.
 - Leverage, margin mode, TP/SL place and cancel (futures via the Algo API).
 - Confirmation modal with estimated notional and fee.
+
+Twelve issues, in dependency order. "M2 issue N" elsewhere in the repo means item N of this
+list; the GitHub issue number follows each item.
+
+1. Core: order intents, client order ids and order validation (#68).
+2. DB: `order_intents` table (#69).
+3. Binance: place, cancel and query orders; position mode (#70).
+4. Server: OrderRouter — validate, persist, send, reconcile (#71).
+5. Web: order ticket, confirmation dialog and cancel (#72).
+6. Fee rates in the order confirmation (#73).
+7. Binance: amend, leverage, margin mode and batch place (#74).
+8. Binance: futures TP/SL through the Algo API (#75).
+9. Server: amend, leverage, margin mode and TP/SL actions (#76).
+10. Server: partial close, close-all and cancel-all (#77).
+11. Web: position actions and futures ticket fields (#78).
+12. Web: amend and cancel-all (#79).
+
+Work order: the list order (approved 2026-12-17), unless the owner picks another unblocked
+issue. Each issue's blockers are also set as GitHub issue dependencies ("blocked by").
+
+- Issues 1–4 build the order path for place and cancel; issue 5 makes it usable from the
+  dashboard, and issue 6 completes its confirmation.
+- A second design round covers what the handoff does not draw: the "checking with Binance" and
+  "not found" outcomes, the cancel and cancel-all confirmations, amend, TP/SL add and edit,
+  leverage and margin, and close-all with its per-position results. It runs alongside issues
+  1–4 and ends before issue 5, whose branch commits the updated handoff.
+- Every M2 issue touches `packages/core`, the order path or `order_intents`, so the owner
+  merges each M2 PR (`CLAUDE.md`, Owner-review PRs).
+- Scope choices (`docs/decisions.md`, 2026-12-17): futures TP/SL in the ticket only for market
+  entries; cancel-all spares the TP/SL shown on position cards.
 
 **Done when** every action works end-to-end from the UI on Demo, the server refuses every order
 action on a `live` account, and a test proves that an injected unknown outcome (503) leads to
