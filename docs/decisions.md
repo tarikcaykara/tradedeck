@@ -675,3 +675,30 @@ them.
 - Two accounts of one environment still share that environment's prices and instruments, as
   before.
 - M2's order rounding reads the instrument of the account's own environment.
+
+## 2026-12-17 — M2 scope: ticket TP/SL on market entries only; cancel-all spares position TP/SL
+
+**Context:** The approved handoff puts TP and SL triggers in the futures ticket and a "Cancel
+all" in the open-orders section. On Binance USDⓈ-M a TP or SL is its own Algo API order, and an
+untriggered one cannot be modified (architecture §8). Sent with a limit entry, it would rest
+before any position exists; sent when a resting limit entry fills, possibly hours later, it would
+be an order the server places on its own (`CLAUDE.md`, Scope). Binance's per-symbol cancel-all
+(`DELETE /fapi/v1/allOpenOrders`) also cancels the OTOCO TP/SL legs it lists in `openOrders`, and
+those protect open positions.
+
+**Decision:**
+- The futures ticket's TP and SL apply to MARKET entries only. An ack is never a fill
+  (architecture §5), so they wait for the entry's order events: once the entry reaches a terminal
+  status with a non-zero filled quantity, each is placed as its own reduce-only Algo order for
+  that quantity. An entry that is rejected, not found, or ends with nothing filled sends neither.
+  A limit entry's TP/SL is added on the position card after it fills.
+- Cancel-all on an account cancels exactly the orders its "Other open orders" table lists, one
+  cancel per order. TP/SL shown on a position card stay and are cancelled from the card.
+  `ExchangeAdapter.cancelAll` is not implemented; M2 issue 10 removes it and
+  `KindCapabilities.cancelAll`. This replaces the cancel-all half of 2026-10-20
+  (Terminal-composed bulk actions); close-all is unchanged.
+
+**Consequences:**
+- A market entry is unprotected between its fill and its TP/SL acknowledgements, and a TP or SL
+  can be rejected after the entry filled; the UI reports each leg's result.
+- Cancel-all costs one request per order instead of one per symbol.
