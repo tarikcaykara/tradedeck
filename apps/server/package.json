@@ -8,7 +8,7 @@
 		"dev": "bun src/index.ts"
 	},
 	"dependencies": {
-		"@hono/bun": "^1.0.1",
+		"@hono/bun": "^1.0.2",
 		"@tradedeck/adapter": "workspace:*",
 		"@tradedeck/binance": "workspace:*",
 		"@tradedeck/core": "workspace:*",
